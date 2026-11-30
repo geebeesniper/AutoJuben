@@ -52,37 +52,7 @@ CREATE INDEX IF NOT EXISTS platform_messages_thread_cursor_idx ON public.platfor
 -- Help Center is a published, searchable, trilingual knowledge base, not a hard-coded UI list.
 CREATE TABLE IF NOT EXISTS public.help_articles (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
- slug TEXT NOT NULL UNIQUE CHECK(slug ~ '^[a-z0-9][a-z0-9-]{2,100}
- id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- actor_id UUID NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
- action TEXT NOT NULL CHECK(length(action) BETWEEN 3 AND 120),
- target_type TEXT,
- target_id TEXT,
- metadata JSONB NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(metadata)='object'),
- created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS platform_admin_audit_actor_time_idx ON public.platform_admin_audit(actor_id,created_at DESC,id DESC);
-CREATE INDEX IF NOT EXISTS platform_admin_audit_target_time_idx ON public.platform_admin_audit(target_type,target_id,created_at DESC);
-CREATE INDEX IF NOT EXISTS purchase_orders_created_cursor_idx ON public.purchase_orders(created_at DESC,id DESC);
-CREATE INDEX IF NOT EXISTS purchase_orders_paid_time_idx ON public.purchase_orders(paid_at DESC) WHERE paid_at IS NOT NULL;
-CREATE INDEX IF NOT EXISTS video_jobs_failure_time_idx ON public.video_jobs(finished_at DESC,updated_at DESC) WHERE status='failed';
-CREATE INDEX IF NOT EXISTS platform_message_threads_urgent_idx ON public.platform_message_threads(created_at DESC) WHERE channel='customer' AND priority IN ('urgent','high');
-CREATE INDEX IF NOT EXISTS api_request_metrics_error_time_idx ON public.api_request_metrics(occurred_at DESC) WHERE http_status>=500 OR graphql_errors>0;
-CREATE INDEX IF NOT EXISTS purchase_orders_org_status_date_idx ON public.purchase_orders(org_id,status,created_at DESC);
-CREATE INDEX IF NOT EXISTS video_jobs_user_time_idx ON public.video_jobs(created_by,created_at DESC,id DESC);
-CREATE INDEX IF NOT EXISTS credit_ledger_source_lookup_idx ON public.credit_ledger(source_type,source_id);
-CREATE INDEX IF NOT EXISTS audit_logs_actor_date_idx ON public.audit_logs(actor_id,created_at DESC,id DESC);
-
-ALTER TABLE public.help_articles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.platform_presence_samples ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.platform_presence_samples FROM anon, authenticated;
-ALTER TABLE public.platform_admin_staff ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.platform_messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.platform_message_threads ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.platform_admin_audit ENABLE ROW LEVEL SECURITY;
--- No anon/authenticated grants or permissive policies; privileged API ONLY.
--- The super admin is specified in PLATFORM_ADMIN_EMAILS and cannot be created from this table.
-),
+ slug TEXT NOT NULL UNIQUE CHECK(slug ~ '^[a-z0-9][a-z0-9-]{2,100}$'),
  category TEXT NOT NULL CHECK(category IN ('getting_started','generation','billing','account','api','troubleshooting')),
  title_zh TEXT NOT NULL, title_en TEXT NOT NULL, title_es TEXT NOT NULL,
  body_zh TEXT NOT NULL, body_en TEXT NOT NULL, body_es TEXT NOT NULL,
@@ -127,6 +97,13 @@ CREATE INDEX IF NOT EXISTS video_jobs_user_time_idx ON public.video_jobs(created
 CREATE INDEX IF NOT EXISTS credit_ledger_source_lookup_idx ON public.credit_ledger(source_type,source_id);
 CREATE INDEX IF NOT EXISTS audit_logs_actor_date_idx ON public.audit_logs(actor_id,created_at DESC,id DESC);
 
+CREATE INDEX IF NOT EXISTS purchase_orders_paid_time_idx ON public.purchase_orders(paid_at DESC) WHERE paid_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS video_jobs_failure_time_idx ON public.video_jobs(finished_at DESC,updated_at DESC) WHERE status='failed';
+CREATE INDEX IF NOT EXISTS platform_message_threads_urgent_idx ON public.platform_message_threads(created_at DESC) WHERE channel='customer' AND priority IN ('urgent','high');
+CREATE INDEX IF NOT EXISTS api_request_metrics_error_time_idx ON public.api_request_metrics(occurred_at DESC) WHERE http_status>=500 OR graphql_errors>0;
+ALTER TABLE public.help_articles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_presence_samples ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.platform_presence_samples FROM anon, authenticated;
 ALTER TABLE public.platform_admin_staff ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_message_threads ENABLE ROW LEVEL SECURITY;
