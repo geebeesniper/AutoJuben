@@ -161,3 +161,8 @@ npm run build:web
 `MOCK_VIDEO_PROVIDER=true` and payment flags off initially. Stripe **test mode** must pass full signed Webhook payment and refund reconciliation before any real payments. Original 151 API uses HTTP; do not send a production license unless upstream HTTPS becomes available.
 
 **CMM/CMMI note:** the repository implements engineering practices aligned with Level 3–5, but formal maturity certification and measured compliance cannot be conferred by shipping source code.
+
+
+## v0.6.2 database integration candidate
+
+The legacy `/preview/frontend` and `/preview/backend` URLs now redirect to `/app` and `/admin`. These routes require real authentication and use the existing database-backed services; demo source is retained for design reference only. Database health and video provider mock status are independent. All eight original schema migrations have been applied to the connected project (006 supplies schema only). Real user onboarding, storage, provider integration and full regression tests are release gates.

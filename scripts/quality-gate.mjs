@@ -30,8 +30,11 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.1','Incorrect release version');
+pass(packageJSON.version==='0.6.2','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
+const appRoot=read('apps/web/src/App.tsx');
+pass(!/import\s*\{\s*(?:DemoPreview|VideoCreationPreview)\s*\}/.test(appRoot),'Live app must not mount sample-only preview components');
+for(const [source,destination] of [['/preview/frontend','/app'],['/preview/customer','/app'],['/preview/backend','/admin'],['/preview/admin','/admin']])pass(vercel.redirects?.some(x=>x.source===source&&x.destination===destination),'Legacy preview must route to authenticated live entry: '+source);
 for(const source of ['/graphql','/api/json','/api/v1/:path*','/auth/:action'])
  pass(vercel.rewrites.some(x=>x.source===source),`Missing Vercel route ${source}`);
 for(const f of ['sql/005_api_quality.sql','docs/openapi.json','docs/api-protocols.md','docs/cmm-quality-manual.md','quality/CHANGE_CONTROL.md','.github/workflows/quality.yml'])file(f);

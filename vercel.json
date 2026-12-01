@@ -59,5 +59,27 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/preview/frontend",
+      "destination": "/app",
+      "permanent": false
+    },
+    {
+      "source": "/preview/customer",
+      "destination": "/app",
+      "permanent": false
+    },
+    {
+      "source": "/preview/backend",
+      "destination": "/admin",
+      "permanent": false
+    },
+    {
+      "source": "/preview/admin",
+      "destination": "/admin",
+      "permanent": false
+    }
   ]
 }

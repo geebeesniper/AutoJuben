@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.2 — database-backed entry candidate
+
+- Old preview URLs redirect to the existing authenticated Customer/Admin entry points; sample-only components remain archived in source and are not mounted by the live app.
+- Distinguish database health from video provider mock status. Existing GraphQL / REST / JSON services and permission checks retained.
+- Existing storyboard migration 006 applied to the empty AutoJuben database; seven new tables have RLS, but storyboard feature APIs and UI still require implementation.
+- No production promotion until auth, authorization and regression gates pass.
+
 ## v0.6.1 — database integration candidate
 
 - Repairs enterprise migration 008 syntax in place (prior commit 9bcc6fc).

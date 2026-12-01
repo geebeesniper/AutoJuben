@@ -51,7 +51,7 @@ export async function handleRequest(request:Request):Promise<Response> {
       return await handleTransport(request,target);
     }else if(target==='health') {
       await checkDatabase();
-      response=Response.json({ok:true,platform:'vercel-supabase',version:'0.6.1',mode:config.mockProvider?'demo':'live'});
+      response=Response.json({ok:true,platform:'vercel-supabase',version:'0.6.2',mode:config.mockProvider?'demo':'live'});
     }else if(target==='graphql') {
       guardWebWrite(request);await guardGraphqlDocument(request);
       const started=performance.now();

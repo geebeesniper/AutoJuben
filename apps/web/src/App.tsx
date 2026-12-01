@@ -1,8 +1,6 @@
 import { useEffect,useState } from 'react';
 import { Activity,ArrowUpRight,CheckCircle2,ChevronDown,Clapperboard,Cloud,FolderKanban,LayoutDashboard,ListVideo,LogOut,Menu,Plus,RefreshCw,Settings,Sparkles,Users,X,Download,Clock3,CircleAlert,ServerCog,History,CreditCard,Receipt,ShoppingBag,UserRound,BookOpenCheck,LifeBuoy,UsersRound,Landmark,CloudCog,MessageSquareText,BookOpen,ScanSearch,ShieldCheck } from 'lucide-react';
 import { AuthPage } from './pages/Auth';
-import {DemoPreview} from './pages/DemoPreview';
-import {VideoCreationPreview} from './pages/VideoCreationPreview';
 import {LanguageProvider,LanguageSelect,useI18n} from './i18n';
 import { DashboardPage } from './pages/Dashboard';
 import { Studio } from './pages/Studio';
@@ -72,11 +70,11 @@ function MainApp() {
   const [loading,setLoading]=useState(false);const [error,setError]=useState('');const [toast,setToast]=useState<{text:string;ok:boolean}|null>(null);
   const [platformAdmin,setPlatformAdmin]=useState(false);
   const [adminCapabilities,setAdminCapabilities]=useState<string[]>([]);
-  const [openJob,setOpenJob]=useState<VideoJob|null>(null);const [mobile,setMobile]=useState(false);const [demo,setDemo]=useState<boolean|null>(null);
+  const [openJob,setOpenJob]=useState<VideoJob|null>(null);const [mobile,setMobile]=useState(false);const [demo,setDemo]=useState<boolean|null>(null);const [databaseStatus,setDatabaseStatus]=useState<'checking'|'connected'|'unavailable'>('checking');
   const org=orgs.find(o=>o.id===orgId)??orgs[0]??null;
   const notify=(text:string,ok=false)=>setToast({text,ok});
   useEffect(()=>{authRequest('me').then(r=>{setUser(r.user);setOrgs(r.organizations);setOrgId(r.organizations[0]?.id??'');if(r.user)void gql<{viewerCapabilities:{platformAdmin:boolean;adminCapabilities:string[]}}>('query{viewerCapabilities{platformAdmin adminCapabilities}}').then(x=>{setPlatformAdmin(x.viewerCapabilities.platformAdmin);setAdminCapabilities(x.viewerCapabilities.adminCapabilities);}).catch(()=>{setPlatformAdmin(false);setAdminCapabilities([]);});}).catch(()=>{}).finally(()=>setBooting(false));
-    fetch('/healthz').then(r=>r.json()).then(r=>setDemo(r.mode==='demo')).catch(()=>{});
+    fetch('/healthz',{cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('Health check failed');const status=await r.json();if(status.ok!==true)throw new Error('Database unavailable');setDemo(status.mode==='demo');setDatabaseStatus('connected');}).catch(()=>setDatabaseStatus('unavailable'));
   },[]);
   useEffect(()=>{
     if(!user?.id)return;
@@ -102,11 +100,11 @@ function MainApp() {
       </div>)}
       <button className="nav-link create-workspace" onClick={()=>void addOrg()}><Plus size={18}/><span>{t('createWorkspace')}</span></button>
     </div>
-    <div className="sidebar-bottom"><div className="sidebar-info"><span className="sidebar-glow"/><Cloud size={18}/><div><b>Cloud Workspace</b><small>{demo?t('demoEnvironment'):t('online')}</small></div><CheckCircle2 size={16}/></div>
+    <div className="sidebar-bottom"><div className="sidebar-info"><span className="sidebar-glow"/><Cloud size={18}/><div><b>Cloud Workspace</b><small>{databaseStatus==='connected'?'PostgreSQL connected':databaseStatus==='unavailable'?'Database unavailable':'Checking database…'}</small></div><CheckCircle2 size={16}/></div>
       <div className="sidebar-user"><div className="avatar">{user.name.slice(0,1).toUpperCase()}</div><div className="sidebar-user-details"><b>{user.name}</b><small>{org?.role??'—'}</small></div><button title={t('logout')} onClick={()=>void logout()} className="icon-btn"><LogOut size={18}/></button></div></div>
   </aside>
     {mobile&&<div className="mobile-overlay" onClick={()=>setMobile(false)}/>}
-    <main className="app-main"><header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-btn" onClick={()=>setMobile(true)} aria-label="打开菜单"><Menu size={22}/></button><span className="breadcrumb">Workspace</span><span className="slash">/</span><b>{t('nav_'+page)}</b></div><div className="topbar-right"><LanguageSelect compact/>{demo===true&&<span className="demo-badge"><span/> DEMO MODE</span>}<button className="icon-btn refresh-top" title="刷新工作区数据" onClick={()=>void refresh()}><RefreshCw size={18} className={loading?'spin':''}/></button><span className="topbar-divider"/><div className="avatar top-avatar">{user.name.slice(0,1).toUpperCase()}</div></div></header>
+    <main className="app-main"><header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-btn" onClick={()=>setMobile(true)} aria-label="打开菜单"><Menu size={22}/></button><span className="breadcrumb">Workspace</span><span className="slash">/</span><b>{t('nav_'+page)}</b></div><div className="topbar-right"><LanguageSelect compact/>{demo===true&&<span className="demo-badge"><span/> VIDEO PROVIDER MOCK</span>}<button className="icon-btn refresh-top" title="刷新工作区数据" onClick={()=>void refresh()}><RefreshCw size={18} className={loading?'spin':''}/></button><span className="topbar-divider"/><div className="avatar top-avatar">{user.name.slice(0,1).toUpperCase()}</div></div></header>
     <div className="page-content">{error&&<div className="notice danger"><CircleAlert size={17}/><span>{error}</span><button onClick={()=>void refresh()}>重试</button></div>}
       {org&&(data||portalScreens.some(x=>x===page)||adminScreens.some(x=>x===page))?<>
         {data&&page==='overview'&&<DashboardPage org={org} data={data} onNavigate={navigate} onSelect={setOpenJob}/>}
@@ -120,14 +118,11 @@ function MainApp() {
         {platformAdmin&&adminScreens.some(x=>x===page)&&adminCapabilities.includes(adminScreenCapability[page]??'')&&<AdminPage section={page as typeof adminScreens[number]} user={user} onNotify={notify} onNavigate={navigate}/>}
         {adminScreens.some(x=>x===page)&&(!platformAdmin||!adminCapabilities.includes(adminScreenCapability[page]??''))&&<div className="notice danger">{t('adminPermissionDenied')}</div>}
       </>:!loading&&!error?<div className="loading-panel"><Activity size={30} className="spin"/><p>正在加载你的工作区…</p></div>:null}</div>
-    <footer className="app-footer"><span>© AutoJuben Cloud · TypeScript / GraphQL</span><span>{t('workspace')} · v0.6.0</span></footer>
+    <footer className="app-footer"><span>© AutoJuben Cloud · TypeScript / GraphQL</span><span>{t('workspace')} · v0.6.2</span></footer>
     </main>{openJob&&org&&<JobDetails j={data?.jobs.find(x=>x.id===openJob.id)??openJob} org={org} onClose={()=>setOpenJob(null)} onResolved={()=>void refresh()} onNotify={notify}/>} {toast&&<div className={`toast ${toast.ok?'toast-ok':'toast-err'}`} role="status"><span>{toast.ok?<CheckCircle2 size={17}/>:<CircleAlert size={17}/>}</span>{toast.text}<button onClick={()=>setToast(null)} aria-label="关闭提醒"><X size={15}/></button></div>}
   </div>;
 }
 
 export default function App(){
- const path=window.location.pathname;
- const isFrontend=['/preview/frontend','/preview/customer'].includes(path);
- const isBackend=['/preview/backend','/preview/admin'].includes(path);
- return <LanguageProvider>{isFrontend?<VideoCreationPreview/>:isBackend?<DemoPreview view="backend"/>:<MainApp/>}</LanguageProvider>;
+ return <LanguageProvider><MainApp/></LanguageProvider>;
 }
