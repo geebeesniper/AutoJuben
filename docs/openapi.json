@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AutoJuben SaaS REST API",
-    "version": "0.6.0",
+    "version": "0.6.4",
     "description": "RESTful subset of GraphQL and JSON command operation services; see docs/api-protocols.md for authorization distinctions."
   },
   "servers": [

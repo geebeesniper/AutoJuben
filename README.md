@@ -1,9 +1,10 @@
-# AutoJuben SaaS v0.6.0 — MVC + GraphQL / REST / JSON
+# AutoJuben SaaS v0.6.4 — Database-backed MVC / OOP
 
-**Target deployment:** Vercel (React + TypeScript and serverless functions) + Supabase (PostgreSQL / Auth / Private Storage / Cron). This release extends the existing v0.5 MVC codebase, preserving the old GraphQL and client pages while adding a consistent three-surface API and CMM/CMMI-aligned engineering controls.
+**Target deployment:** Vercel (React + TypeScript and serverless functions) + Supabase (PostgreSQL / Auth / Private Storage / Cron). Current candidate uses PostgreSQL-backed authenticated pages and the existing GraphQL, REST and JSON contracts. v0.6.3–0.6.4 replace project and customer support implementations in place, separate frontend responsibilities and enforce CI gates. Production acceptance is pending.
 
 ## Read this first
 
+- **Current architecture and module ownership:** [`docs/architecture.md`](docs/architecture.md)
 - **中文部署指南:** [`docs/中文版-部署指南.md`](docs/中文版-部署指南.md)
 - **Deployment guide:** [`docs/deploy-vercel-supabase-v0.6.md`](docs/deploy-vercel-supabase-v0.6.md)
 - **API protocols & examples:** [`docs/api-protocols.md`](docs/api-protocols.md)
@@ -16,22 +17,22 @@
 
 ## Enterprise Administration — multi-admin RBAC, finance, investigations and messaging
 
-**Source requirements:** existing `docs/cmm-quality-manual.md`, `docs/api-protocols.md`, `sql/004_customer_portal_payments.sql`, `sql/005_api_quality.sql`, and operator-requested admin capabilities. The existing `Admin.tsx`, `admin.service.ts`, `admin.repository.ts`, controller and GraphQL schema are the **single implementation owners**; no second production admin backend or appended override patch.
+**Source requirements:** existing `docs/cmm-quality-manual.md`, `docs/api-protocols.md`, `sql/004_customer_portal_payments.sql`, `sql/005_api_quality.sql`, and operator-requested admin capabilities. The existing `Admin.tsx` composition router, nine feature components in `pages/admin/`, `admin.service.ts`, `admin.repository.ts`, controller and GraphQL schema are the **single implementation owners**; no second production admin backend or appended override patch.
 
 - **Operations Overview (first admin menu):** five **independent time-series line charts** for net paid-order revenue, operational alerts, API/GraphQL errors, sampled online users and peak sampled users. WOS-style quick dates: Today, Yesterday, Previous 3 complete days, Previous 7 complete days; manual From/To plus Apply and Refresh. <=3-day calendar ranges show hourly UTC-aligned points (localized to browser time); longer ranges show local-date daily points, up to 366 days. Day bounds are computed in the operator's IANA browser timezone with the exclusive next-local-midnight ending.
   - Revenue: `purchase_orders.amount_cents - refunded_amount_cents`, attributed to each order's `paid_at` date (not a cash-flow reconciliation of the day a refund occurred). Staff with `ledger` permission only; all other roles receive `null`, never revenue numbers.
   - Alerts: currently failed video jobs and newly opened high/urgent customer tickets; this is a count of these explicit conditions, not proof that all operational alerts are instrumented.
   - Errors: one count per API request with HTTP status >=500 OR GraphQL errors >0; errors that match both conditions count once.
   - Online: latest number of distinct users who sent an authenticated heartbeat in the selected five-minute UTC bin; peak: maximum such count per displayed hour/day. This is **foreground sampled activity**, not an exact number of open websocket connections. Prior online history is **unavailable until heartbeat sampling begins**; never backfill with fabricated figures.
-  - The existing `platform_presence_samples` table, indexes and RLS restrictions are added **in place** to the staged (unapplied) SQL 008; `recordMyPresence` is scoped to an authenticated session through the original Portal service/repository. `adminOverview` requires the existing `investigation` capability, validates a bounded date range/IANA timezone and runs indexed SQL in the existing Admin repository. Preview uses labelled deterministic demo samples, while authenticated `/admin` uses only live DB results or a clear error/untracked state. No production datasets have been verified while Supabase is unprovisioned.
+  - The existing `platform_presence_samples` table, indexes and RLS restrictions are added **in place** to SQL 008 (applied on 2026-11-30); `recordMyPresence` is scoped to an authenticated session through the original Portal service/repository. `adminOverview` requires the existing `investigation` capability, validates a bounded date range/IANA timezone and runs indexed SQL in the existing Admin repository. Authenticated `/admin` uses live DB results or a clear error/untracked state. Old preview paths redirect to authenticated routes; sample components are not mounted. Real account-based statistics have not yet been tested.
 - **Admin roles and least privilege:** the immutable root identity comes from Vercel `PLATFORM_ADMIN_EMAILS` (`super_admin`). Postgres `platform_admin_staff` stores `operations_manager`, `finance_manager`, `support_lead`, `analyst`, `auditor` with independent active flags. Staff cannot grant `super_admin` to themselves. Operations managers can assign lower scoped roles only, never finance/operations/root. Each protected resolver checks the role **server-side**. The UI only mirrors these capabilities; hiding navigation is never the access control.
 - **User 360 investigations:** search by email/name/ID and inspect server-derived, time-scoped activity across video jobs, order transactions, workspace audit, and related API events. Search only returns bounded paged results; never include full prompts, card data, private tokens, raw request bodies or password hashes.
 - **Finance:** preserve original `purchase_orders` / Stripe source of truth and `credit_ledger` accounting with idempotent `source_type,source_id`. New administrator ledger is read-only, filters workspace, source, source ID and date, and paginates by monotonically increasing ledger ID. The CSV action exports only the retrieved page with spreadsheet-formula escaping. It does not alter balances or issue refunds.
 - **Large-volume diagnostics:** `adminInvestigations` provides category, workspace, actor, date-window and string filters, and deterministic bounded cursor pagination over video, orders, API request metrics, workspace audit and platform admin audit. Exports are per retrieved page. Use indexed timestamps and IDs and constrain investigations to a 366-day maximum per request.
 - **Two isolated message channels:** `platform_message_threads.channel` is either `internal` (administrator-only, no customer linked, messages marked internal) or `customer` (a support ticket belonging to one authenticated customer; customer-visible messages are never internal). Admin Inbox separates **Team Messenger** and **Customer Support Desk** with their own lists, priorities, assignments and filters. Service and SQL enforce channel/category rules; customer reads are scoped to `ctx.user.id`, not user-supplied IDs. `adminSendMessage` replies visibly on customer tickets; never expose an internal administrator message in the customer portal.
-- **Customer Help Center / Help Desk:** the original `Portal.tsx` handles `helpCenter` (published multilingual `help_articles` knowledge base, category and text search) and `helpDesk` (five support categories: general, generation, technical, billing and account; customer-owned ticket creation, history, conversation and replies). `apps/web/src/pages/VideoCreationPreview.tsx` offers clearly marked in-browser previews of both. This is database-backed in code but **cannot work with real messages until Supabase and SQL 008 are applied**; the preview never sends real support tickets.
+- **Customer Help Center / Help Desk:** the original `Portal.tsx` handles `helpCenter` (published multilingual `help_articles` knowledge base, category and text search) and `helpDesk` (five support categories: general, generation, technical, billing and account; customer-owned ticket creation, history, conversation and replies). `HelpDeskService` and `PostgresHelpRepository` now own support business rules and persistence through injected `HelpReader` / `HelpWriter` ports. SQL 008 is applied; authenticated message creation and cross-user isolation still require live acceptance tests.
 - **CMM audit:** `platform_admin_audit` records staff authorization changes, thread creation, message sends and resolution changes, without recording message content or credentials.
-- **Preview:** `/preview/backend` presents an interactive **fictional sample dataset** including role switching, filters, record drill-down, ledger export and inbox actions; preview changes are browser-local, not saved to production and are explicitly labelled. The authenticated `/admin` route is separate and uses real role-checked GraphQL services when the database is available.
+- **Preview deployment:** `/preview/backend` and `/preview/admin` redirect to `/admin`; `/preview/frontend` and `/preview/customer` redirect to `/app`. No public sample dashboard is mounted. Historical sample components remain source-only design references.
 
 **Role matrix:**
 
@@ -44,7 +45,7 @@
 | Analyst | No | No | No | No | Read | No | No |
 | Auditor | No | No | Read | No | Read | No | No |
 
-**Implementation/deployment state:** on `candidate/v0.6.0`; versioned schema `sql/008_enterprise_admin.sql` is committed but **not applied** because Supabase project is not provisioned. No real staff accounts, messages, financial queries or login credentials are active. Do not interpret successful TypeScript, CI or Vercel preview as successful backend integration. Apply 008 after verified earlier migrations, test two non-admin tenants, all role-denied paths, message access, ledger reconciliation and indexed cursor integrity before permitting production use. The existing Core/Kernel/protected files are not intentionally altered.
+**Implementation/deployment state:** v0.6.4 on `fix/admin-login-capabilities-20261118`. Vercel Preview and PostgreSQL `SELECT 1` passed; all 8 original SQL scripts have been applied (40 public tables, all with RLS, as last verified on 2026-11-30). Real Customer/Admin credentials, two-tenant authorization, Storage, cron, Stripe, live video generation and production promotion remain acceptance gates. See `quality/VALIDATION_RESULTS.md` for observed evidence and limitations. Frozen files are unchanged.
 
 ## GS-One / seedancecreat feature parity (source-backed migration)
 
@@ -56,12 +57,12 @@ These features were identified by inspecting the legacy repository's `src/servic
 | --- | --- | --- |
 | Tenant login, logout, profile, authorization | Auth / memberships / sessions | Existing implementation; requires Supabase DB and end-to-end customer/admin login tests; no hard-coded credentials. |
 | Create/rename/delete script project and list project episodes | Projects UI → core service → repository | Project CRUD already exists; **episode CRUD missing**. Persist episodes per project and tenant. |
-| Script selection / upload and structure detection (`SelectScriptFile`, `DetectScriptStructure`) | Projects + script service/repository (future) | **Schema staged in 006**; create server-side import/validation for txt/docx and explicit detection results. Do not store full scripts inside a short project description. |
-| Episode content, sequence and configuration (`GetProjectEpisodes`, `AddManualEpisode`, `UpdateEpisodeContent`, `SaveEpisodeConfig`) | Episode CRUD in existing Projects workflow (future) | **Schema staged in 006**; ordered episode list, edits, duration/splitting options and audit trail must be persisted. |
-| Scene/segment storyboard: dialogue, action, emotion, camera notes, shot order, insertion/removal | Storyboard in existing Studio / Project workflow (future) | **Schema staged in 006**; scene/shot records with stable IDs, sortable order, tenant verification and draft status. |
-| Automated split/subsplit, director/editor ranges, cancellation and retry (`StartPhysicalSplit`, `StartSubSplitEpisode`, `StartDirectorPipelineV2`, `StartEditorPipelineRange`) | Queue/worker services + repositories (future) | **Schema staged in 006**. Implement idempotent jobs and status reconciliation; no workflow is considered operational without a real handler and tests. |
-| Shot prompt versions, active version, references and role continuity (`AppendSegmentPromptVersion`, `SetSegmentActiveVersion`, `ReinjectSegmentRefs`) | Storyboard + prompt-version service (future) | **Schema staged in 006**; append-only revisions and explicit active-version selection; keep original source data. |
-| Character / scene / style assets and nine-image references; audio/video uploads | Existing Studio and private asset service | Media uploads exist; shot reference linkage is **staged in 006**. Verify asset permissions and preserve story/character consistency. |
+| Script selection / upload and structure detection (`SelectScriptFile`, `DetectScriptStructure`) | Projects + script service/repository (future) | **Schema applied in 006; service not implemented**; create server-side import/validation for txt/docx and explicit detection results. Do not store full scripts inside a short project description. |
+| Episode content, sequence and configuration (`GetProjectEpisodes`, `AddManualEpisode`, `UpdateEpisodeContent`, `SaveEpisodeConfig`) | Episode CRUD in existing Projects workflow (future) | **Schema applied in 006; service not implemented**; ordered episode list, edits, duration/splitting options and audit trail must be persisted. |
+| Scene/segment storyboard: dialogue, action, emotion, camera notes, shot order, insertion/removal | Storyboard in existing Studio / Project workflow (future) | **Schema applied in 006; service not implemented**; scene/shot records with stable IDs, sortable order, tenant verification and draft status. |
+| Automated split/subsplit, director/editor ranges, cancellation and retry (`StartPhysicalSplit`, `StartSubSplitEpisode`, `StartDirectorPipelineV2`, `StartEditorPipelineRange`) | Queue/worker services + repositories (future) | **Schema applied in 006; service not implemented**. Implement idempotent jobs and status reconciliation; no workflow is considered operational without a real handler and tests. |
+| Shot prompt versions, active version, references and role continuity (`AppendSegmentPromptVersion`, `SetSegmentActiveVersion`, `ReinjectSegmentRefs`) | Storyboard + prompt-version service (future) | **Schema applied in 006; service not implemented**; append-only revisions and explicit active-version selection; keep original source data. |
+| Character / scene / style assets and nine-image references; audio/video uploads | Existing Studio and private asset service | Media uploads exist; shot reference linkage schema is **applied in 006; integration unverified**. Verify asset permissions and preserve story/character consistency. |
 | Provider model mapping, generation tasks, queue progress, failures, project video library | Existing video-jobs service/provider and asset models | The real Studio now uses four validated stages (brief, references, live settings, submission review), reads real provider connection/pricing/model data and blocks fake live submission. Global API Integration edits approved server origin, routes, auth header and encrypted key in SQL 008; workspace routes/secret override per SQL 007. No video output is claimed until the external provider actually completes. Shot-level job linkage remains future work. |
 | Wallet, recharge, Card/Alipay and Stripe orders | Existing credit/billing/portal services | Existing Stripe credit and order system; **legacy Alipay behavior is not yet implemented/matched**. No live payments or hidden charge simulations. |
 | SaaS account/admin, user/roles/credit/history and usage logs | Existing Admin + Portal + metrics | Existing surfaces require DB, real role-based authorization checks, and no exposed secrets. |
@@ -71,17 +72,17 @@ These features were identified by inspecting the legacy repository's `src/servic
 ### Migration and engineering constraints
 
 1. **In-place only:** modify existing Projects / Studio / API owners instead of adding parallel UI routers, duplicate event handlers, appended CSS overrides or Wails bridge wrappers. Use narrowly scoped, versioned **database schema migrations** for additive relational tables; they are not runtime code patches.
-2. **Frozen files:** `quality/PROTECTED_BASELINE.json` is authoritative for Core / auth / billing / operation contract and SQL 001–005. Do not change protected files or rebaseline hashes without explicit approval. The new `sql/006_script_storyboard.sql` is staged for review, **not applied**, and does not authorize altering earlier SQL.
+2. **Frozen files:** `quality/PROTECTED_BASELINE.json` is authoritative for Core / auth / billing / operation contract and SQL 001–005. Do not change protected files or rebaseline hashes without explicit approval. The additive `sql/006_script_storyboard.sql` has been applied; it does not authorize altering earlier SQL. No storyboard API or pipeline completion is implied.
 3. **One source of truth:** Projects → Episodes → Storyboard Shots → Prompt Versions → Video Jobs, with tenant-scoped foreign keys, private assets, server-side permissions and persistent database settings.
 4. **API parity:** any new operation must be implemented through the shared service once and surfaced consistently through GraphQL, REST and typed JSON command API, with contract tests and OpenAPI / schema updates.
 5. **Deploy gate:** install/typecheck/tests/build + protected hashes, multi-tenant authorization tests, Supabase migrations, Stripe test-mode ledger verification, production promotion review. A Preview HTTP 200 is never a claim that backend features work.
-6. **No fake functionality:** sample-only preview routes can remain available but cannot substitute for authenticated customer/admin accounts or a working video pipeline.
+6. **No fake functionality:** sample-only components are not mounted by live routes and cannot substitute for authenticated customer/admin accounts or a working video pipeline.
 
 ### Legacy migration status
 
 - ✅ Legacy repository inspected and requirements traced to source modules (specification only).
-- ✅ Additive tenant-scoped database draft `sql/006_script_storyboard.sql` committed to candidate branch.
-- ⏳ Supabase project/database not yet provisioned or migrated; no live login credentials issued.
+- ✅ Additive tenant-scoped schema `sql/006_script_storyboard.sql` committed and applied.
+- ⏳ Supabase provisioned and migrated; no verified real login credentials issued.
 - ⏳ Episode/shot services, CRUD APIs, pipeline workers, frontend editing controls and tests not yet implemented.
 - ⏳ Core contract changes require explicit independent review under frozen-baseline policy.
 
@@ -111,6 +112,8 @@ Supabase PostgreSQL + Auth + Storage
 ```text
 api/                         # Vercel Function entrypoints incl. Stripe/Cron
 apps/web/                    # React customer portal, admin, API Key management
+  src/app/                   # Navigation, session, health, request ownership
+  src/pages/admin/           # Nine independent admin screens
 apps/api/src/
   graphql/                   # Schema-first GraphQL
   controllers/               # HTTP / GraphQL controller adapters
@@ -120,7 +123,7 @@ apps/api/src/
   models/                    # Context, DTO, response envelope
   auth/ billing/ provider/   # Core security, money, video provider
   worker/ launcher/          # Async cron worker, launcher migration
-sql/001..005                 # Ordered Supabase schema migrations
+sql/001..008                 # Original Supabase schema migrations
 .github/workflows/quality.yml # CI quality gates
 quality/                     # Freeze, change control, quantified targets
 ```
@@ -148,12 +151,12 @@ npm test
 npm run build:web
 ```
 
-`npm run quality` checks architecture, source contract mapping, protected hashes and security invariants. It is **not** a replacement for integration tests. Source ZIP generation environment has no complete npm dependency installation, so **production build and end-to-end payment verification are not claimed**. Install dependencies, run CI, then test against a staging Supabase before production.
+`npm run quality` checks architecture, source contract mapping, protected hashes and security invariants. It is **not** a replacement for integration tests. v0.6.4 CI and Preview build passed: 426 architecture checks, 63 legacy GraphQL mappings, 11 protected hashes, 51 API tests and 2 web tests. Payment and real authenticated integration remain unverified. `package-lock.json` is not yet committed; reproducible dependency installation remains a release risk.
 
 ## Supabase migration (critical)
 
-- New project: `sql/001_initial.sql` → `002_launcher_port.sql` → `003_supabase_vercel.sql` → `004_customer_portal_payments.sql` → **`005_api_quality.sql`**.
-- Existing v0.5 project: back up DB, execute **only `005_api_quality.sql`**.
+- New project: review and apply 001–005, 007, 008 and independent 006; consult the deployment guide for names and dependencies.
+- Existing project: back up, inspect migration history, apply only missing reviewed migrations. The current AutoJuben project already has all eight scripts; do not rerun them.
 - New tables are server-only, with RLS enabled and no anon/authenticated grants.
 
 ## Launch safety
@@ -162,7 +165,3 @@ npm run build:web
 
 **CMM/CMMI note:** the repository implements engineering practices aligned with Level 3–5, but formal maturity certification and measured compliance cannot be conferred by shipping source code.
 
-
-## v0.6.2 database integration candidate
-
-The legacy `/preview/frontend` and `/preview/backend` URLs now redirect to `/app` and `/admin`. These routes require real authentication and use the existing database-backed services; demo source is retained for design reference only. Database health and video provider mock status are independent. All eight original schema migrations have been applied to the connected project (006 supplies schema only). Real user onboarding, storage, provider integration and full regression tests are release gates.

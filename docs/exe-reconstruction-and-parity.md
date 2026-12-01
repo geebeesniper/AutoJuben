@@ -1,5 +1,7 @@
 # AutoJubenLauncher.exe → SaaS：逐项对照与证据
 
+> 历史 EXE 对照证据；表中的 Docker、容器控制及日志属于早期迁移方案，当前 Vercel 不提供 Docker Socket 或本机进程启停。当前架构、验证及限制以 architecture.md 和 ../quality/VALIDATION_RESULTS.md 为准，不代表原业务模块已全部复刻。
+
 分析对象：用户提供的 `win启动器0425.zip`（ZIP 内仅有 `AutoJubenLauncher.exe`，原文件 13,651,968 bytes）。**以下内容来自本地 EXE 的静态字符串/嵌入式 Wails React bundle 检查，未执行 Windows 程序。** 源 ZIP 中不包含安装后下载的真正 AutoJuben 剧本业务前端、业务后端或 `script_generator.db`。
 
 Windows 程序前端可直接确认的 `window.go.app.Service.*` 方法一共 **24** 个（不是 26 个）。本 SaaS 的后端不是运行 EXE，也没有在浏览器中执行 Wails，而是使用 TypeScript/GraphQL 重建可迁移的工作流。

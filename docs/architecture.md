@@ -1,40 +1,61 @@
-# AutoJuben Cloud v0.3.0 — Vercel + Supabase Architecture
+# AutoJuben v0.6.4 — current architecture
 
-This document describes the deployable 0.3.0 architecture; the 0.2.x Docker architecture is retired.
+This is the current source ownership map; historical v0.3/v0.5 notes are not deployment instructions. The hosted target is Vercel Node.js 22 + Supabase PostgreSQL, Auth and private Storage. Cron and live provider integration are not yet accepted.
 
 ```mermaid
 flowchart TD
-  Browser[React + Vite + TypeScript / Vercel CDN] -->|GraphQL + HttpOnly Cookie| Fn[Vercel Node.js Functions]
-  Browser -->|Signed upload token| Storage[Supabase private Storage]
-  Fn --> PG[(Supabase PostgreSQL)]
-  Fn --> Auth[Supabase Auth / email+password]
-  Fn -->|Signed URL minting| Storage
-  Cron[Supabase pg_cron + pg_net + Vault] -->|Authorization Bearer CRON_SECRET| Worker[Vercel /api/cron]
-  Worker --> PG
-  Worker -->|X-License-Key| Video[151 Video API]
-  Video -->|Short-lived media URLs| Storage
+  UI[React / TypeScript] --> API[GraphQL / REST / JSON]
+  API --> C[Controllers]
+  C --> S[Service use cases / authorization]
+  S --> P[Repository ports]
+  P --> R[PostgreSQL implementations]
+  R --> DB[(Supabase PostgreSQL)]
+  UI -->|One-object signed upload| ST[Private Storage]
+  S --> AU[Supabase Auth]
+  S --> ST
+  W[Supabase Cron / Vercel worker] --> DB
+  W --> V[Video provider]
+  B[Stripe signed webhook] --> DB
 ```
 
-## Service behavior and authorization
+## Single-owner module map
 
-- No Windows process management, Docker Socket, private upload volume or `setInterval` background process exists on Vercel.
-- All users authenticate against Supabase Auth. The Vercel backend issues its own random, hashed PostgreSQL-backed session; a cookie is HttpOnly and Secure for HTTPS.
-- Every project, video job, uploaded asset and launcher management operation authorizes the tenant and role in TypeScript before SQL mutation.
-- The application enables RLS on the public SQL tables without granting `anon` or `authenticated` table policies; its server-only Postgres connection is privileged. It never exposes `DATABASE_URL` or `SUPABASE_SECRET_KEY` to the browser.
-- Upload flows create an expiring signed URL for one object, directly upload the file from browser to Storage, then verify size, content type and file signature before marking it ready.
-- Background queue work is claimed under `FOR UPDATE SKIP LOCKED`, uses leases and an idempotency key, and retains ambiguous upstream POST operations as `submission_unknown` instead of retrying a possibly billable submission.
-- Supabase Cron triggers once a minute. This bounds the granularity of progress updates, even when the React UI polls more frequently.
+| Responsibility | Current source owner |
+|---|---|
+| App composition | `apps/web/src/App.tsx` |
+| Navigation and role-to-screen mapping | `apps/web/src/app/navigation.tsx` |
+| Session, capabilities, presence, platform health, workspace refresh | `apps/web/src/app/session.ts` |
+| Request invalidation | `apps/web/src/app/request-epoch.ts` |
+| Video task detail / reconciliation UI | `apps/web/src/components/JobDetails.tsx` |
+| Admin composition | `apps/web/src/pages/Admin.tsx` |
+| Nine admin screens and common helpers | `apps/web/src/pages/admin/` |
+| API calls and DTOs | `apps/web/src/lib/api.ts` |
+| API boundary | `apps/api/src/controllers/`, `graphql/`, `contracts/` |
+| Projects | `services/project.service.ts`, `models/project.model.ts`, `repositories/core.repository.ts` |
+| Customer support | `services/portal.service.ts`, `models/help.model.ts`, `repositories/portal.repository.ts` |
+| Admin server | `services/admin.service.ts`, `repositories/admin.repository.ts` |
+| PostgreSQL connection and transactions | `apps/api/src/db/pool.ts` |
+| Auth, billing, worker and legacy API contract | Frozen files listed in `quality/PROTECTED_BASELINE.json` |
 
-## Task state machine
+## OOP and SOLID rules
 
-`queued → submitting → pending/polling → success | failed`
+ProjectService takes ProjectReader/ProjectWriter, membership authorization and ProjectAudit as constructor dependencies. PostgresProjectRepository implements the persistence ports; old project CRUD export aliases have been removed. HelpDeskService takes HelpReader/HelpWriter; PostgresHelpRepository is the only customer support SQL implementation. Replies and thread status changes share one SQL statement. The remaining functional service modules have not all been converted to injected object designs. Do not add classes merely to wrap existing duplicate functions.
 
-When submitting is interrupted or the remote response is ambiguous, the status is `submission_unknown`; a tenant administrator must reconcile using the upstream task ID or confirm non-acceptance.
+The frontend uses composition and hooks rather than forcing React into classes. RequestEpoch invalidates old responses when identity/workspace changes; displayed workspace state is keyed to the current user and organization. Admin, Portal, Studio, Settings, Launcher, Projects and Team load lazily. Sample-only components are retained for reference but are not mounted by the active app. Do not add duplicate routes, event handlers, SQL implementations or appended override styles.
 
-## Deployment and operational boundaries
+## Security and persistence
 
-- Vercel serves frontend static assets and Node.js Function invocations. Use Vercel Deployments and Logs for application releases and runtime logs.
-- Supabase manages database, identity and private media Storage. Database backup service does not automatically include media objects; verify both backup streams.
-- This project has an application-level, tenant-scoped Storage backup feature with a hard limit of 60 assets and 5000 jobs. It does not replace Supabase PITR or off-site backups.
-- `VIDEO_API_BASE_URL` from the supplied integration document is plain HTTP and will transmit `X-License-Key` insecurely. Seek an HTTPS endpoint before production use.
-- The business backend which the supplied EXE downloads is not included in the user-provided ZIP, so its script generation logic is not reproduced.
+- Auth uses Supabase email/password and hashed PostgreSQL sessions with HttpOnly, SameSite=Lax and Secure on HTTPS. Every tenant query must be authorized server-side; user-supplied IDs do not establish authority.
+- RLS is enabled on 40 public tables (last verified 2026-11-30). Server-side privileged SQL still needs tenant predicates and service-layer permission checks. RLS alone is not proof of isolation.
+- Database credentials and root CA are configured server-side; strict certificate validation remains on. Only Supabase public URL and publishable key are exposed to Vite.
+- Platform roles are server-authorized. Customer messages are isolated from internal admin messages; privileged operations are audited.
+- Storage design uses signed one-object uploads and verifies MIME/size/signature. Private bucket and live upload acceptance remain pending.
+- Video worker uses leases and idempotency; ambiguous upstream submission remains submission_unknown pending manual reconciliation. Never retry an ambiguous billable POST blindly.
+- Settings and operational records persist in PostgreSQL, media belongs in private Storage, not serverless local files.
+- No permanent Vercel background process, Docker socket or Windows process management is supported.
+
+## Database and release boundary
+
+All original migrations 001–008 are applied to the connected project; 006 provides schema only, not an implemented episode/shot pipeline. Future schema changes must be forward-only, reviewed and independently tested. Do not rewrite applied migrations or rebaseline frozen modules without approval.
+
+Known remaining architecture work: Admin server, Launcher, Provider, broader dependency inversion and type contracts; browser-based authenticated and two-tenant tests; lockfile; independent review. See [validation](../quality/VALIDATION_RESULTS.md), [change control](../quality/CHANGE_CONTROL.md) and [API contract](api-protocols.md).

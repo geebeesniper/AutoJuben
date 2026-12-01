@@ -1,5 +1,7 @@
 # AutoJuben v0.5.0 — MVC + API migration map
 
+> Historical v0.5 migration record. For current ownership, deployment and test evidence use [architecture.md](architecture.md) and [validation results](../quality/VALIDATION_RESULTS.md); do not use this historical migration instruction for the current database.
+
 ## Architecture (preserving existing external API)
 
 | Layer | Files | Responsibility |

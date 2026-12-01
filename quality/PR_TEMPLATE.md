@@ -3,6 +3,8 @@
 - **Change ID:** CR-YYYYMMDD-###
 - **Business problem / acceptance criteria:**
 - **Affected modules and API contract changes:**
+- **Original implementation owner / new single owner / removed legacy implementation and callers:**
+- **Documentation, source and deployment version reconciliation:**
 - **GraphQL / REST / JSON compatibility assessment:**
 - **Threat model: tenancy, auth, secrets, payment integrity:**
 - **Database migration/backfill plan:**
@@ -14,6 +16,8 @@
 ## Required checklist
 
 - [ ] Standardized interfaces and type contracts reviewed
+- [ ] No duplicate implementation, override or obsolete aliases remain
+- [ ] Documentation and observed validation records match the candidate
 - [ ] No direct SQL in Controller/GraphQL entry points
 - [ ] Tenant isolation + role enforcement reviewed for reads and writes
 - [ ] Stripe Webhook and credit ledger idempotency unaffected
