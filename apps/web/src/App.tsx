@@ -118,7 +118,7 @@ function MainApp() {
         {platformAdmin&&adminScreens.some(x=>x===page)&&adminCapabilities.includes(adminScreenCapability[page]??'')&&<AdminPage section={page as typeof adminScreens[number]} user={user} onNotify={notify} onNavigate={navigate}/>}
         {adminScreens.some(x=>x===page)&&(!platformAdmin||!adminCapabilities.includes(adminScreenCapability[page]??''))&&<div className="notice danger">{t('adminPermissionDenied')}</div>}
       </>:!loading&&!error?<div className="loading-panel"><Activity size={30} className="spin"/><p>正在加载你的工作区…</p></div>:null}</div>
-    <footer className="app-footer"><span>© AutoJuben Cloud · TypeScript / GraphQL</span><span>{t('workspace')} · v0.6.2</span></footer>
+    <footer className="app-footer"><span>© AutoJuben Cloud · TypeScript / GraphQL</span><span>{t('workspace')} · v0.6.3</span></footer>
     </main>{openJob&&org&&<JobDetails j={data?.jobs.find(x=>x.id===openJob.id)??openJob} org={org} onClose={()=>setOpenJob(null)} onResolved={()=>void refresh()} onNotify={notify}/>} {toast&&<div className={`toast ${toast.ok?'toast-ok':'toast-err'}`} role="status"><span>{toast.ok?<CheckCircle2 size={17}/>:<CircleAlert size={17}/>}</span>{toast.text}<button onClick={()=>setToast(null)} aria-label="关闭提醒"><X size={15}/></button></div>}
   </div>;
 }

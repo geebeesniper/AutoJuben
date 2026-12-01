@@ -1,26 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { platformSettings } from '../billing/common.js';
-import { transaction } from '../db/pool.js';
 import { requireMembership,memberships } from '../auth/sessions.js';
 import { encryptSecret } from '../auth/security.js';
 import { providerInfo,getProviderBaseUrl,validateProviderApiRoutes,type ProviderApiRoutes } from '../provider/client.js';
 import { AppError,assert } from '../utils/errors.js';
 import type { Context } from '../models/context.js';
-import { isoDate,organizationView,projectView,videoJobView } from '../models/view-models.js';
-import { listProjects,listMembers,dashboardSummary,listJobs,findJob,hasProviderKey,listAudit,appendAudit,
-  insertProject,modifyProject,removeProject,findUserByEmail,addMember,memberRole,updateMemberRole,
+import { isoDate,organizationView,videoJobView } from '../models/view-models.js';
+import { projectRepository,insertOrganization,listMembers,dashboardSummary,listJobs,findJob,hasProviderKey,listAudit,appendAudit,
+  findUserByEmail,addMember,memberRole,updateMemberRole,
   findUserById,removeMember,storeProviderKey,storeProviderApiRoutes,hasInFlightVideoJobs } from '../repositories/core.repository.js';
 import { videoJobServiceMutations } from './video-job.service.js';
+import { ProjectService } from './project.service.js';
+const projectService = new ProjectService(projectRepository,requireMembership,{appendAudit});
 const manageRoles=['owner','admin'];
 const editRoles=['owner','admin','editor'];
 async function actor(ctx:Context){assert(ctx.user,'请先登录',401);return ctx.user;}
 export const coreServiceQueries = {
   me:(_root:unknown,_args:unknown,{user}:Context)=>user,
   organizations:async (_root:unknown,_args:unknown,ctx:Context)=>{const u=await actor(ctx);return (await memberships(u.id)).map(organizationView);},
-  projects:async (_root:unknown,{orgId}:any,ctx:Context)=>{
-    await requireMembership(ctx.user,orgId);return (await listProjects(orgId)).map(projectView);
-  },
+  projects: (_root:unknown,{orgId}: {orgId:string},ctx:Context)=>projectService.list(ctx.user,orgId),
   members:async (_root:unknown,{orgId}:any,ctx:Context)=>{
     await requireMembership(ctx.user,orgId);
     return (await listMembers(orgId)).map((m:any)=>({...m,joinedAt:isoDate(m.joined_at)}));
@@ -53,29 +52,13 @@ export const coreServiceMutations = {
     const u=await actor(ctx);const cleaned=String(name).trim();
     assert(cleaned.length>=2&&cleaned.length<=160,'名称需要 2–160 字符');
     const id=randomUUID(),slug=`org-${id.slice(0,12)}`;
-    await transaction(async db=>{
-      await db.query('INSERT INTO organizations(id,name,slug) VALUES($1,$2,$3)',[id,cleaned,slug]);
-      await db.query('INSERT INTO memberships(org_id,user_id,role) VALUES($1,$2,$3)',[id,u.id,'owner']);
-    });
+    await insertOrganization(id,cleaned,slug,u.id);
     await appendAudit(id,u.id,'org.created');
     return organizationView({id,name:cleaned,slug,role:'owner',created_at:new Date()});
   },
-  createProject:async (_root:unknown,{orgId,name,description}:any,ctx:Context)=>{
-    const u=await actor(ctx);await requireMembership(u,orgId,editRoles);
-    const cleaned=String(name).trim();assert(cleaned.length>=1&&cleaned.length<=160,'项目名称需要 1–160 字符');
-    const row=await insertProject(orgId,cleaned,String(description??'').slice(0,2000),u.id);
-    await appendAudit(orgId,u.id,'project.created',{projectId:row.id});return projectView(row);
-  },
-  updateProject:async (_root:unknown,{orgId,id,name,description}:any,ctx:Context)=>{
-    const u=await actor(ctx);await requireMembership(u,orgId,editRoles);
-    assert(String(name).trim().length>=1&&String(name).length<=160,'项目名称无效');
-    const row=await modifyProject(orgId,id,String(name).trim(),String(description??'').slice(0,2000));
-    assert(row,'项目不存在',404);await appendAudit(orgId,u.id,'project.updated',{projectId:id});return projectView(row);
-  },
-  deleteProject:async (_root:unknown,{orgId,id}:any,ctx:Context)=>{
-    const u=await actor(ctx);await requireMembership(u,orgId,manageRoles);
-    const result=await removeProject(orgId,id);if(result)await appendAudit(orgId,u.id,'project.deleted',{projectId:id});return result;
-  },
+  createProject: (_root:unknown,{orgId,name,description}: {orgId:string;name:string;description?:string},ctx:Context)=>projectService.create(ctx.user,orgId,name,description),
+  updateProject: (_root:unknown,{orgId,id,name,description}: {orgId:string;id:string;name:string;description?:string},ctx:Context)=>projectService.update(ctx.user,orgId,id,name,description),
+  deleteProject: (_root:unknown,{orgId,id}: {orgId:string;id:string},ctx:Context)=>projectService.remove(ctx.user,orgId,id),
   addMember:async (_root:unknown,{orgId,email,role}:any,ctx:Context)=>{
     const u=await actor(ctx);await requireMembership(u,orgId,manageRoles);
     assert(['admin','editor','viewer'].includes(role),'不能直接邀请 owner 角色');

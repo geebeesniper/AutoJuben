@@ -30,7 +30,7 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.2','Incorrect release version');
+pass(packageJSON.version==='0.6.3','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
 const appRoot=read('apps/web/src/App.tsx');
 pass(!/import\s*\{\s*(?:DemoPreview|VideoCreationPreview)\s*\}/.test(appRoot),'Live app must not mount sample-only preview components');
@@ -52,4 +52,11 @@ for(const path of Object.keys(openapi.paths)){
  const quoted=path.replace(/^\/api\/v1/,'').replaceAll('{',':').replaceAll('}','');
  pass(apiContract.includes(`'${quoted}'`),`OpenAPI contract has unknown route: ${path}`);
 }
+// Regression fences for refactored boundaries.
+const projectService=read('apps/api/src/services/project.service.ts');
+pass(/class ProjectService/.test(projectService)&&/private readonly repository: ProjectReader & ProjectWriter/.test(projectService),'Project service must use injected repository ports');
+pass(!/from ['"][^'"]*(?:db\/pool|repositories\/)/.test(projectService),'Project service must not import SQL implementation');
+pass(/class PostgresProjectRepository implements ProjectReader, ProjectWriter/.test(read('apps/api/src/repositories/core.repository.ts')),'Missing PostgreSQL project implementation');
+pass(read('apps/web/src/pages/Admin.tsx').split('\n').length<=40,'Admin page must remain a composition router');
+for(const name of ['OperationsOverviewPage','AdminUsers','AdminOrders','GatewayPage','ApiPage','StaffPage','LedgerPage','InvestigationsPage','InboxPage'])file('apps/web/src/pages/admin/'+name+'.tsx');
 console.log(`PASS CMM quality gate: ${tested} architecture, API, security, module and deployment checks.`);

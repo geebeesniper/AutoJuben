@@ -1,10 +1,8 @@
-import { query } from '../db/pool.js';
+import { query,transaction } from '../db/pool.js';
+import type { ProjectRow,ProjectReader,ProjectWriter } from '../models/project.model.js';
 import type { ProviderApiRoutes } from '../provider/client.js';
 /** Every query that returns tenant data is scoped by org_id. Authorization is enforced in services. */
-export async function listProjects(orgId:string){
-  return (await query(`SELECT p.*,COUNT(v.id)::integer AS job_count FROM projects p LEFT JOIN video_jobs v ON v.project_id=p.id
-    WHERE p.org_id=$1 GROUP BY p.id ORDER BY p.created_at DESC`,[orgId])).rows;
-}
+
 export async function listMembers(orgId:string){
   return (await query(`SELECT u.id AS "userId",u.name,u.email,m.role,m.joined_at FROM memberships m
     JOIN users u ON u.id=m.user_id WHERE m.org_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at`,[orgId])).rows;
@@ -36,17 +34,9 @@ export async function listAudit(orgId:string,limit:number){
 export async function appendAudit(orgId:string,userId:string,action:string,detail:unknown={}){
   await query('INSERT INTO audit_logs(org_id,actor_id,action,detail) VALUES($1,$2,$3,$4)',[orgId,userId,action,JSON.stringify(detail)]);
 }
-export async function insertProject(orgId:string,name:string,description:string,userId:string){
-  return (await query('INSERT INTO projects(org_id,name,description,created_by) VALUES($1,$2,$3,$4) RETURNING *',
-    [orgId,name,description,userId])).rows[0];
-}
-export async function modifyProject(orgId:string,id:string,name:string,description:string){
-  return (await query('UPDATE projects SET name=$3,description=$4 WHERE org_id=$1 AND id=$2 RETURNING *',
-    [orgId,id,name,description])).rows[0];
-}
-export async function removeProject(orgId:string,id:string){
-  return Boolean((await query('DELETE FROM projects WHERE org_id=$1 AND id=$2',[orgId,id])).rowCount);
-}
+
+
+
 export async function findUserByEmail(email:string){
   return (await query<{id:string;name:string;email:string}>('SELECT id,name,email FROM users WHERE email=$1',[email])).rows[0];
 }
@@ -88,4 +78,33 @@ export async function storeProviderApiRoutes(orgId:string,routes:ProviderApiRout
     orgId,routes.pricingPath,routes.settingsPath,routes.submitPath,
     routes.taskPath,routes.videoLinkPath,routes.authMode,userId
   ]);
+}
+
+/** One implementation of project persistence; database executor is injected. */
+export class PostgresProjectRepository implements ProjectReader, ProjectWriter {
+  constructor(private readonly execute: typeof query = query) {}
+  readonly listProjects = async (orgId:string) => {
+    return (await this.execute<ProjectRow>(`SELECT p.*,COUNT(v.id)::integer AS job_count FROM projects p LEFT JOIN video_jobs v ON v.project_id=p.id
+      WHERE p.org_id=$1 GROUP BY p.id ORDER BY p.created_at DESC`,[orgId])).rows;
+  };
+  readonly insertProject = async (orgId:string,name:string,description:string,userId:string) => {
+    return (await this.execute<ProjectRow>('INSERT INTO projects(org_id,name,description,created_by) VALUES($1,$2,$3,$4) RETURNING *',
+      [orgId,name,description,userId])).rows[0];
+  };
+  readonly modifyProject = async (orgId:string,id:string,name:string,description:string) => {
+    return (await this.execute<ProjectRow>('UPDATE projects SET name=$3,description=$4 WHERE org_id=$1 AND id=$2 RETURNING *',
+      [orgId,id,name,description])).rows[0];
+  };
+  readonly removeProject = async (orgId:string,id:string) => {
+    return Boolean((await this.execute('DELETE FROM projects WHERE org_id=$1 AND id=$2',[orgId,id])).rowCount);
+  };
+}
+export const projectRepository = new PostgresProjectRepository();
+// Existing import contract retained; no duplicate SQL implementations.
+export const {listProjects,insertProject,modifyProject,removeProject}=projectRepository;
+export async function insertOrganization(id:string,name:string,slug:string,userId:string){
+  await transaction(async db=>{
+    await db.query('INSERT INTO organizations(id,name,slug) VALUES($1,$2,$3)',[id,name,slug]);
+    await db.query('INSERT INTO memberships(org_id,user_id,role) VALUES($1,$2,$3)',[id,userId,'owner']);
+  });
 }

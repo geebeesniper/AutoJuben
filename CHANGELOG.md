@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.3 — architecture refactoring candidate
+
+- Project domain uses segregated persistence ports and injected authorization/audit, with one PostgreSQL implementation. Organization creation SQL moved to repository. Existing API fields, role rules and database schema preserved.
+- Admin monolith split into nine feature components with a shared helper module and a small composition router. Original feature bodies moved, not duplicated.
+- Added project permission/validation/behavior tests and architecture gates; CI also runs on fix branches. Pending independent review and full integration verification.
+
 ## v0.6.2 — database-backed entry candidate
 
 - Old preview URLs redirect to the existing authenticated Customer/Admin entry points; sample-only components remain archived in source and are not mounted by the live app.

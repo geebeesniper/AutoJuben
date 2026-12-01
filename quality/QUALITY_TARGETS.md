@@ -11,3 +11,9 @@
 | Repeated provider submission under unknown state | 0 | Idempotent client_task_id + submission_unknown workflow | Incident RCA |
 
 These metrics implement a path toward **Quantitatively Managed (Level 4)**. They do not prove an organization's CMMI appraisal level. Track baselines over several release cycles before claiming stable performance. For **Optimizing (Level 5)**, trend failures, run RCA, revise preventive controls, and compare before/after data with dated evidence.
+
+## v0.6.3 architecture regression gates
+
+- Project service: dependency-injected reader/writer/audit/authorization ports, no direct SQL imports; four behavior tests must pass.
+- Admin route composition: at most 40 lines, nine independently owned screens, shared helper implementation only once. Track screen sizes each release; no new duplicate query owners.
+- Record each CI result and production defect with root cause and prevention action; compare actual API error/P95 metrics against the existing targets before promotion. These are process controls, not a CMMI appraisal.
