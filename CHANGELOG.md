@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.5 — browser tab branding
+
+- Add a single SVG favicon matching the existing blue-purple clapperboard brand, shared by all web routes via the original HTML head.
+- Add favicon presence/reference checks and synchronize source version markers. No business logic, authorization or database migration changes. Preview verification required.
+
 ## v0.6.4 — direct rewrite of existing modules
 
 - Replace App session/workspace lifecycle with single-owner hooks and request-epoch protection; move navigation and job details without copying legacy implementation; lazy-load feature pages.

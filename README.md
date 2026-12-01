@@ -1,8 +1,10 @@
 # AutoJuben / 金铲子 — GS-One AI Video Studio SaaS
 
-**版本：v0.6.4 | 发布状态：Preview 候选，尚未正式上线 | 核验日期：2026-11-30（Pacific Time）**
+**源码版本：v0.6.5 | 发布状态：Preview 候选，尚未正式上线 | 最近已核验业务版本：v0.6.4（2026-11-30 Pacific Time）**
 
 基于 TypeScript、React、GraphQL、REST、JSON Command、Vercel 与 Supabase PostgreSQL 的多租户 AI 视频创作及企业级管理平台。当前版本已连接真实数据库，并对项目、客服、会话、管理界面进行了原处重构。原 EXE 和 seedancecreat 的功能迁移仍在进行，不代表已完成原系统所有业务。
+
+v0.6.5 仅添加与现有品牌一致的浏览器 Tab SVG favicon（`apps/web/public/favicon.svg`），由 `apps/web/index.html` 统一引用。前后台共用。除版本号和检查项外，不修改业务、数据库或权限。以下为此前已核验的访问快照，v0.6.5 发布结果须单独验证。
 
 ## 1. 访问入口 / Access
 

@@ -30,7 +30,7 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.4','Incorrect release version');
+pass(packageJSON.version==='0.6.5','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
 const appRoot=read('apps/web/src/App.tsx');
 pass(!/import\s*\{\s*(?:DemoPreview|VideoCreationPreview)\s*\}/.test(appRoot),'Live app must not mount sample-only preview components');
@@ -66,4 +66,7 @@ pass(/class HelpDeskService/.test(read('apps/api/src/services/portal.service.ts'
 pass(!/authRequest\(|getWork\(|recordMyPresence/.test(appRoot),'App must delegate session and workspace lifecycle');
 pass(/class RequestEpoch/.test(read('apps/web/src/app/request-epoch.ts')),'Request ownership guard missing');
 pass(/lazy\(\(\)=>import\('\.\/pages\/Admin'\)/.test(appRoot),'Admin must be lazily loaded');
+const pageHtml=read('apps/web/index.html');
+pass(/rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=0\.6\.5"/.test(pageHtml),'Missing shared browser tab favicon');
+pass(/<svg\b/.test(file('apps/web/public/favicon.svg')),'Invalid favicon asset');
 console.log(`PASS CMM quality gate: ${tested} architecture, API, security, module and deployment checks.`);
