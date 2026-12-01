@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.4 — direct rewrite of existing modules
+
+- Replace App session/workspace lifecycle with single-owner hooks and request-epoch protection; move navigation and job details without copying legacy implementation; lazy-load feature pages.
+- Remove legacy project CRUD function aliases. Replace old customer support repository functions with injected HelpReader/HelpWriter implementation; move validation to the HelpDeskService in the existing service, keeping the same GraphQL/REST/JSON boundary. Reply and status change are atomic.
+- Add authorization and stale-response tests. Frozen core and database schema unchanged. Preview release pending gates.
+
 ## v0.6.3 — architecture refactoring candidate
 
 - Project domain uses segregated persistence ports and injected authorization/audit, with one PostgreSQL implementation. Organization creation SQL moved to repository. Existing API fields, role rules and database schema preserved.

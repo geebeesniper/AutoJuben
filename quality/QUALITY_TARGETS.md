@@ -17,3 +17,9 @@ These metrics implement a path toward **Quantitatively Managed (Level 4)**. They
 - Project service: dependency-injected reader/writer/audit/authorization ports, no direct SQL imports; four behavior tests must pass.
 - Admin route composition: at most 40 lines, nine independently owned screens, shared helper implementation only once. Track screen sizes each release; no new duplicate query owners.
 - Record each CI result and production defect with root cause and prevention action; compare actual API error/P95 metrics against the existing targets before promotion. These are process controls, not a CMMI appraisal.
+
+## v0.6.4 direct-rewrite controls
+
+- No legacy project CRUD or customer support SQL function aliases. Each operation has one implementation.
+- Session and workspace lifecycle are separate from presentation; stale requests cannot commit into another workspace. Request ownership and customer support authorization tests run in the same CI and Vercel gate.
+- Lazy-load feature pages to reduce initial JavaScript; compare actual build output rather than assuming a size reduction.

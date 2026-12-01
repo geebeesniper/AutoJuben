@@ -1,6 +1,6 @@
 {
   "name": "autojuben-saas",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -14,7 +14,7 @@
     "build": "npm run build:web",
     "start": "npx vercel dev",
     "db:migrate": "npm run db:migrate --workspace @autojuben/api",
-    "test": "npm run test --workspace @autojuben/api",
+    "test": "npm run test --workspace @autojuben/api && npm run test --workspace @autojuben/web",
     "typecheck": "npm run typecheck --workspace @autojuben/api && npm run typecheck --workspace @autojuben/web",
     "build:web": "npm run build --workspace @autojuben/web",
     "build:api": "npm run typecheck --workspace @autojuben/api",

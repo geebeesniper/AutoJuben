@@ -30,7 +30,7 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.3','Incorrect release version');
+pass(packageJSON.version==='0.6.4','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
 const appRoot=read('apps/web/src/App.tsx');
 pass(!/import\s*\{\s*(?:DemoPreview|VideoCreationPreview)\s*\}/.test(appRoot),'Live app must not mount sample-only preview components');
@@ -59,4 +59,11 @@ pass(!/from ['"][^'"]*(?:db\/pool|repositories\/)/.test(projectService),'Project
 pass(/class PostgresProjectRepository implements ProjectReader, ProjectWriter/.test(read('apps/api/src/repositories/core.repository.ts')),'Missing PostgreSQL project implementation');
 pass(read('apps/web/src/pages/Admin.tsx').split('\n').length<=40,'Admin page must remain a composition router');
 for(const name of ['OperationsOverviewPage','AdminUsers','AdminOrders','GatewayPage','ApiPage','StaffPage','LedgerPage','InvestigationsPage','InboxPage'])file('apps/web/src/pages/admin/'+name+'.tsx');
+pass(!/export const \{listProjects,insertProject,modifyProject,removeProject\}/.test(read('apps/api/src/repositories/core.repository.ts')),'Legacy project function aliases must not return');
+pass(!/export async function (publishedHelpArticles|myHelpThreads|myHelpMessages|openHelpTicket|replyHelpTicket)\b/.test(read('apps/api/src/repositories/portal.repository.ts')),'Legacy support SQL exports must not return');
+pass(/class PostgresHelpRepository implements HelpReader,HelpWriter/.test(read('apps/api/src/repositories/portal.repository.ts')),'Help persistence port missing');
+pass(/class HelpDeskService/.test(read('apps/api/src/services/portal.service.ts')),'Help service port missing');
+pass(!/authRequest\(|getWork\(|recordMyPresence/.test(appRoot),'App must delegate session and workspace lifecycle');
+pass(/class RequestEpoch/.test(read('apps/web/src/app/request-epoch.ts')),'Request ownership guard missing');
+pass(/lazy\(\(\)=>import\('\.\/pages\/Admin'\)/.test(appRoot),'Admin must be lazily loaded');
 console.log(`PASS CMM quality gate: ${tested} architecture, API, security, module and deployment checks.`);

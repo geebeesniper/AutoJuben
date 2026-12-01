@@ -100,8 +100,6 @@ export class PostgresProjectRepository implements ProjectReader, ProjectWriter {
   };
 }
 export const projectRepository = new PostgresProjectRepository();
-// Existing import contract retained; no duplicate SQL implementations.
-export const {listProjects,insertProject,modifyProject,removeProject}=projectRepository;
 export async function insertOrganization(id:string,name:string,slug:string,userId:string){
   await transaction(async db=>{
     await db.query('INSERT INTO organizations(id,name,slug) VALUES($1,$2,$3)',[id,name,slug]);
