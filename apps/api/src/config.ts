@@ -3,6 +3,7 @@ loadDotEnv({ path: '.env' });
 /** Vercel Functions contain no durable local filesystem, Docker socket, or background worker. */
 export const config = {
   databaseUrl: process.env.DATABASE_URL ?? '',
+  databaseSslCa: (process.env.DATABASE_SSL_CA ?? '').trim(),
   origin: (process.env.PUBLIC_ORIGIN ?? 'http://localhost:5173').replace(/\/$/, ''),
   supabaseUrl: (process.env.SUPABASE_URL ?? '').replace(/\/$/, ''),
   supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',

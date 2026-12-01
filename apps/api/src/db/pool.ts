@@ -1,7 +1,13 @@
 import pg from 'pg';
 import { config } from '../config.js';
+// A CA supplied by the deployment must take precedence over URL SSL defaults.
+const databaseUrl = config.databaseUrl ? new URL(config.databaseUrl) : undefined;
+if (databaseUrl && config.databaseSslCa) {
+  for (const key of ['sslmode','sslrootcert','sslcert','sslkey','ssl','uselibpqcompat']) databaseUrl.searchParams.delete(key);
+}
 export const pool = new pg.Pool({
-  connectionString: config.databaseUrl || undefined,
+  connectionString: databaseUrl?.toString(),
+  ...(config.databaseSslCa ? { ssl: { ca: config.databaseSslCa, rejectUnauthorized: true } } : {}),
   // Vercel scales out: keep each function instance pool small. Use Supabase transaction pooler (6543).
   max: 1, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 15_000,
   allowExitOnIdle: true

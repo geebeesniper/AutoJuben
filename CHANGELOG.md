@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.1 — database integration candidate
+
+- Repairs enterprise migration 008 syntax in place (prior commit 9bcc6fc).
+- Uses a configured Supabase root CA in the existing PostgreSQL pool, retaining strict TLS verification.
+- No frozen core files changed by this commit. Release pending preview health, authorization and regression checks.
+
 ## v0.6.0 — MVC + API Contracts + Quality Engineering
 
 - Adds RESTful `/api/v1` and JSON command `/api/json` surfaces; existing GraphQL retained.

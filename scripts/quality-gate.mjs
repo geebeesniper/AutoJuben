@@ -30,7 +30,7 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.0','Incorrect release version');
+pass(packageJSON.version==='0.6.1','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
 for(const source of ['/graphql','/api/json','/api/v1/:path*','/auth/:action'])
  pass(vercel.rewrites.some(x=>x.source===source),`Missing Vercel route ${source}`);
