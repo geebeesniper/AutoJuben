@@ -59,3 +59,7 @@ The frontend uses composition and hooks rather than forcing React into classes. 
 All original migrations 001–008 are applied to the connected project; 006 provides schema only, not an implemented episode/shot pipeline. Future schema changes must be forward-only, reviewed and independently tested. Do not rewrite applied migrations or rebaseline frozen modules without approval.
 
 Known remaining architecture work: Admin server, Launcher, Provider, broader dependency inversion and type contracts; browser-based authenticated and two-tenant tests; lockfile; independent review. See [validation](../quality/VALIDATION_RESULTS.md), [change control](../quality/CHANGE_CONTROL.md) and [API contract](api-protocols.md).
+
+## v0.6.6 Gemini
+
+GeminiService uses GeminiRepository and TextRefinementProvider; PostgresGeminiRepository serializes quota reservation, persists encrypted config and usage metadata; GeminiProvider uses fixed Google HTTPS origin and header authentication. Dedicated GraphQL controller and schema; existing Admin API Integration mounts GeminiSettings for secrets-capable admins. Studio provides text-only refine and review. No customer prompt/response contents logged by Gemini usage table. Guest access and live-key acceptance pending.

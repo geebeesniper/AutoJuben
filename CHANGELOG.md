@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.6 — Gemini refinement
+
+- Independent Gemini provider, injected service/repository, encrypted database settings, UTC daily global/account call reservations and token usage. New additive SQL 009, default disabled.
+- Admin API Integration settings and real generateContent test; authenticated Studio prompt refinement with explicit review and apply. No automatic video submission. GraphQL operations only; protected REST/JSON allowlist unchanged. Guest flow and live key acceptance pending.
+
 ## v0.6.5 — browser tab branding
 
 - Add a single SVG favicon matching the existing blue-purple clapperboard brand, shared by all web routes via the original HTML head.

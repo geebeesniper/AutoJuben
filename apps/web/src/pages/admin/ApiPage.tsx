@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Activity,CloudCog,KeyRound,RefreshCw,Save,ShieldAlert,X,ServerCog} from 'lucide-react';
+import {GeminiSettings} from './GeminiSettings';
 import {gql} from '../../lib/api';
 import {type RoleInfo,type ProviderRoutes,defaultRoutes,type ApiInfo,Head} from './shared';
 export function ApiPage({onNotify}:{onNotify:(m:string,ok?:boolean)=>void}){
@@ -64,6 +65,7 @@ export function ApiPage({onNotify}:{onNotify:(m:string,ok?:boolean)=>void}){
  }
  return <><Head tag="ADMIN / API INTEGRATIONS" title="API 集成中心" body="全局默认上游 API 设置。修改会实际影响未设置独立接口的工作区；工作区专属配置优先。"/>
   {error&&<div className="notice danger" role="alert"><ShieldAlert size={17}/>{error}</div>}
+  {canEdit&&<GeminiSettings/>}
   <section className="panel portal-card">
    <div className="portal-card-heading"><CloudCog size={22}/><h2>上游视频服务 · 全局配置</h2><button className="btn btn-ghost" disabled={loading||!!busy} onClick={()=>void load()}><RefreshCw size={15}/>刷新</button></div>
    <div className="admin-api-status-grid">

@@ -139,3 +139,10 @@ The existing `apps/api/src/services/admin.service.ts` and `repositories/admin.re
 ## Versioning and compatibility
 
 `/api/v1` and `/api/json` share the same validated operations and services. GraphQL retains legacy field names. A breaking input/output change requires an explicit new version, migration plan, contract test and reviewed change request. REST/JSON cover a **documented subset** of the GraphQL operations; launcher maintenance and some legacy admin operations remain GraphQL-only.
+
+## v0.6.6 Gemini (GraphQL only)
+
+- adminGeminiSettings: secrets capability; returns configuration and keyConfigured only, never ciphertext/key.
+- adminSaveGeminiSettings(input: GeminiSettingsInput!): secrets capability; blank key preserves existing; clearKey removes key; enable requires key/model.
+- adminTestGemini: mutation, secrets capability, actual generateContent sample call even when customer Refine disabled; saved configuration only, counts against daily quota.
+- refineVideoPrompt(orgId: ID!, prompt: String!): mutation, owner/admin/editor membership; 5–5000 characters, returns text/model/token counts/latency, no auto submission. Both calls use database-reserved UTC daily quotas, 25s upstream timeout and no retry. Existing frozen REST/JSON allowlist unchanged; no guest or API-key access yet.

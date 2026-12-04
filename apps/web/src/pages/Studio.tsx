@@ -49,7 +49,9 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
 
   const configured=Boolean(provider&&!provider.mock&&provider.hasKey&&!provider.connectionError&&!providerFailure);
 
-  const [prompt,setPrompt]=useState('');const [projectId,setProjectId]=useState('');const [model,setModel]=useState('xinghe-2.0');
+  const [prompt,setPrompt]=useState('');
+  const [refining,setRefining]=useState(false);const [refined,setRefined]=useState<{original:string;text:string}|null>(null);
+  const refineEpoch=useRef(0);const [projectId,setProjectId]=useState('');const [model,setModel]=useState('xinghe-2.0');
   const [ratio,setRatio]=useState('9:16');const [duration,setDuration]=useState(15);const [resolution,setResolution]=useState('720p');
   const modelOptions=knownModels?knownModels.filter(x=>x.active).map(x=>x.id):['xinghe-2.0','xinghe-fast'];
   const availableResolutions=knownModels?.find(x=>x.id===model)?.resolutions;
@@ -61,7 +63,7 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
   const currentOrg=useRef(org.id);
   currentOrg.current=org.id;
   useEffect(()=>{
-    setStep(0);setProvider(null);setPrompt('');setProjectId('');setModel('xinghe-2.0');
+    refineEpoch.current++;setRefining(false);setRefined(null);setStep(0);setProvider(null);setPrompt('');setProjectId('');setModel('xinghe-2.0');
     setRatio('9:16');setDuration(15);setResolution('720p');
     setMediaUrls({image:'',audio:'',video:''});setUploads({image:[],audio:[],video:[]});
     taskId.current=crypto.randomUUID();void refreshProvider();
@@ -120,6 +122,16 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
       return {...prev,image};
     });
   }
+  async function refinePrompt(){
+    if(refining||prompt.trim().length<5)return;
+    const original=prompt,token=++refineEpoch.current,scope=org.id;
+    setRefining(true);setRefined(null);
+    try{
+      const r=await gql<{refineVideoPrompt:{text:string}}>('mutation($orgId:ID!,$prompt:String!){refineVideoPrompt(orgId:$orgId,prompt:$prompt){text}}',{orgId:scope,prompt:original});
+      if(token===refineEpoch.current&&scope===currentOrg.current)setRefined({original,text:r.refineVideoPrompt.text});
+    }catch(e){if(token===refineEpoch.current)onNotify(e instanceof Error?e.message:'Gemini 优化失败');}
+    finally{if(token===refineEpoch.current)setRefining(false);}
+  }
   async function create() {
     if(!configured){onNotify('真实 API 尚不可用：请先在后台连接服务并关闭 MOCK 模式。');return;}
     const reason=[0,1,2].map(validateStep).find(Boolean);
@@ -153,6 +165,9 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
     <section className="panel studio-panel"><div className="panel-heading"><div><h2><WandSparkles size={18}/> 视频描述</h2><p>说明主体、场景、镜头运动与需要保留的细节</p></div><span className="info-chip">必填</span></div>
       <textarea className="prompt-editor" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={5000} placeholder="例如：雨后的城市街道，固定角色从咖啡店走出。采用电影级写实光照，镜头缓缓推进，保留参考图片中的角色服装、五官与环境细节。无需字幕。"/>
       <div className="text-counter">{prompt.length} / 5000</div>
+      <button className="btn btn-ghost" type="button" disabled={refining||prompt.trim().length<5} onClick={()=>void refinePrompt()}><Sparkles size={16}/>{refining?"Refining…":"Refine with Gemini"}</button>
+      <p className="portal-help">发送当前文字描述给 Gemini 优化；不会提交视频任务或扣除视频积分。请勿输入敏感个人信息。</p>
+      {refined&&<div className="panel"><h3>Gemini 建议（请确认）</h3><textarea className="prompt-editor" maxLength={5000} value={refined.text} onChange={e=>setRefined({...refined,text:e.target.value})}/><div className="portal-btn-row"><button className="btn btn-primary" type="button" disabled={prompt!==refined.original||!refined.text.trim()} onClick={()=>{setPrompt(refined.text);setRefined(null);}}>采用优化描述</button><button className="btn btn-ghost" type="button" onClick={()=>setRefined(null)}>保留原描述</button></div>{prompt!==refined.original&&<p>原描述已修改，请重新优化。</p>}</div>}
     </section>
     <div className="studio-step-actions"><button className="btn btn-primary" type="button" onClick={nextStep}>下一步：参考素材 <ArrowRight size={16}/></button></div></>}
     {step===1&&<section className="panel studio-panel"><div className="panel-heading"><div><h2><ImageIcon size={18}/> 参考素材</h2><p>支持直接上传文件，或提供可公开访问的素材链接（建议 HTTPS）</p></div><span className="info-chip">{totalMedia}/12</span></div>

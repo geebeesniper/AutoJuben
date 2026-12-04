@@ -30,7 +30,7 @@ for(const p of paths){
 }
 pass(controllerFiles.length>=8,'Missing MVC controllers');
 const packageJSON=JSON.parse(file('package.json'));
-pass(packageJSON.version==='0.6.5','Incorrect release version');
+pass(packageJSON.version==='0.6.6','Incorrect release version');
 const vercel=JSON.parse(file('vercel.json'));
 const appRoot=read('apps/web/src/App.tsx');
 pass(!/import\s*\{\s*(?:DemoPreview|VideoCreationPreview)\s*\}/.test(appRoot),'Live app must not mount sample-only preview components');
@@ -67,6 +67,12 @@ pass(!/authRequest\(|getWork\(|recordMyPresence/.test(appRoot),'App must delegat
 pass(/class RequestEpoch/.test(read('apps/web/src/app/request-epoch.ts')),'Request ownership guard missing');
 pass(/lazy\(\(\)=>import\('\.\/pages\/Admin'\)/.test(appRoot),'Admin must be lazily loaded');
 const pageHtml=read('apps/web/index.html');
-pass(/rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=0\.6\.5"/.test(pageHtml),'Missing shared browser tab favicon');
+pass(/rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=0\.6\.6"/.test(pageHtml),'Missing shared browser tab favicon');
 pass(/<svg\b/.test(file('apps/web/public/favicon.svg')),'Invalid favicon asset');
+const geminiMigration=file('sql/009_gemini_refinement.sql');
+pass(/gemini_settings ENABLE ROW LEVEL SECURITY/.test(geminiMigration)&&/gemini_usage ENABLE ROW LEVEL SECURITY/.test(geminiMigration),'Gemini tables require RLS');
+pass(/REVOKE ALL ON TABLE public.gemini_settings,public.gemini_usage FROM PUBLIC,anon,authenticated/.test(geminiMigration),'Gemini settings and usage must be server-only');
+pass(/FOR UPDATE/.test(read('apps/api/src/repositories/gemini.repository.ts')),'Gemini reservation must serialize quota checks');
+pass(/class GeminiService/.test(read('apps/api/src/services/gemini.service.ts')),'Gemini service must use object owner');
+pass(/x-goog-api-key/.test(read('apps/api/src/provider/gemini.ts')),'Gemini key must use header');
 console.log(`PASS CMM quality gate: ${tested} architecture, API, security, module and deployment checks.`);

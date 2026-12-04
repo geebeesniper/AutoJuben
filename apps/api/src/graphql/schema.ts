@@ -6,6 +6,7 @@ import { coreQueries, coreMutations } from '../controllers/core.controller.js';
 import { launcherTypeDefs, launcherQueries, launcherMutations } from './launcher.js';
 import { portalTypeDefs, portalQueries, portalMutations } from './portal.js';
 import { adminTypeDefs, adminQueries, adminMutations } from './admin.js';
+import {geminiTypeDefs,geminiQueries,geminiMutations} from './gemini.js';
 export type { Context } from '../models/context.js';
 export const coreTypeDefs=/* GraphQL */`
   type User { id: ID! name: String! email: String! }
@@ -66,9 +67,9 @@ export const coreTypeDefs=/* GraphQL */`
   }
 `;
 export const schema = createSchema<Context>({
-  typeDefs:[coreTypeDefs,launcherTypeDefs,portalTypeDefs,adminTypeDefs,apiKeyTypeDefs,apiMetricsTypeDefs],
+  typeDefs:[coreTypeDefs,launcherTypeDefs,portalTypeDefs,adminTypeDefs,apiKeyTypeDefs,apiMetricsTypeDefs,geminiTypeDefs],
   resolvers:{
-    Query:{...coreQueries,...launcherQueries,...portalQueries,...adminQueries,...apiKeyQueries,...apiMetricQueries},
-    Mutation:{...coreMutations,...launcherMutations,...portalMutations,...adminMutations,...apiKeyMutations}
+    Query:{...coreQueries,...launcherQueries,...portalQueries,...adminQueries,...apiKeyQueries,...apiMetricQueries,...geminiQueries},
+    Mutation:{...coreMutations,...launcherMutations,...portalMutations,...adminMutations,...apiKeyMutations,...geminiMutations}
   }
 });
