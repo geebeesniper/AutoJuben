@@ -1,23 +1,23 @@
 # AutoJuben / 金铲子 — GS-One AI Video Studio SaaS
 
-**源码版本：v0.6.7 | 发布状态：Preview 候选，尚未正式上线 | 最近已核验业务版本：v0.6.4（2026-11-30 Pacific Time）**
+**源码版本：v0.6.7 | 发布状态：Preview 候选，尚未正式上线 | 最近已核验代码版本：v0.6.7（2026-12-08 Pacific Time）**
 
 基于 TypeScript、React、GraphQL、REST、JSON Command、Vercel 与 Supabase PostgreSQL 的多租户 AI 视频创作及企业级管理平台。当前版本已连接真实数据库，并对项目、客服、会话、管理界面进行了原处重构。原 EXE 和 seedancecreat 的功能迁移仍在进行，不代表已完成原系统所有业务。
 
-v0.6.5 仅添加与现有品牌一致的浏览器 Tab SVG favicon（`apps/web/public/favicon.svg`），由 `apps/web/index.html` 统一引用。前后台共用。除版本号和检查项外，不修改业务、数据库或权限。以下为此前已核验的访问快照，v0.6.5 发布结果须单独验证。
+当前 v0.6.7 保留品牌 favicon，并加入官方火山方舟视频适配及 Gemini 模型查询。访问地址为本次实际核验的 Preview 快照。
 
 ## 1. 访问入口 / Access
 
 | 入口 | 地址 | 核验状态 |
 |---|---|---|
-| Customer 前台 | [打开前台](https://autojuben-saas-38gvpup8v-groundcmd.vercel.app/app) | HTTP 200；真实登录待验收 |
-| Admin 后台 | [打开后台](https://autojuben-saas-38gvpup8v-groundcmd.vercel.app/admin) | HTTP 200；管理员账号待验收 |
-| Database Health | [检查连接](https://autojuben-saas-38gvpup8v-groundcmd.vercel.app/healthz) | HTTP 200；SELECT 1 通过；v0.6.4 |
+| Customer 前台 | [打开前台](https://autojuben-saas-ptg8qr7fw-groundcmd.vercel.app/app) | HTTP 200；真实登录待验收 |
+| Admin 后台 | [打开后台](https://autojuben-saas-ptg8qr7fw-groundcmd.vercel.app/admin) | HTTP 200；管理员账号待验收 |
+| Database Health | [检查连接](https://autojuben-saas-ptg8qr7fw-groundcmd.vercel.app/healthz) | HTTP 200；SELECT 1 通过；v0.6.7 |
 | Vercel | [部署管理](https://vercel.com/groundcmd/autojuben-saas) | Preview 已 READY |
 | Supabase | [数据库项目](https://supabase.com/dashboard/project/vfyknsuhjgfkfkgzzpez) | PostgreSQL 已连接 |
 | GitHub | [当前开发分支](https://github.com/geebeesniper/AutoJuben/tree/fix/admin-login-capabilities-20261118) | 源码及文档 |
 
-以上访问地址为 2026-11-30 实际核验的 v0.6.4 Preview 快照，不是永久 Production 地址。新部署须重新核验并更新入口。旧 /preview/frontend、/preview/customer 跳转 /app；旧 /preview/backend、/preview/admin 跳转 /admin。两个入口共用受控服务器 API，管理员权限独立由服务器判定。禁止将数据库密码当作用户密码；真实 Customer/Admin 登录凭证尚未交付。不得在 README 存储任何密码或密钥。
+以上访问地址为 2026-12-08 实际核验的 v0.6.7 Preview 快照，不是永久 Production 地址。新部署须重新核验并更新入口。旧 /preview/frontend、/preview/customer 跳转 /app；旧 /preview/backend、/preview/admin 跳转 /admin。两个入口共用受控服务器 API，管理员权限独立由服务器判定。禁止将数据库密码当作用户密码；真实 Customer/Admin 登录凭证尚未交付。不得在 README 存储任何密码或密钥。
 
 API 使用同一站点的 `POST /graphql`、`/api/v1/*`、`POST /api/json`。GraphQL 及 REST/JSON 已有契约，REST/JSON 是授权操作的子集，并非所有 GraphQL 字段均已开放。API 需相应会话或作用域授权；不能用页面 HTTP 200 证明所有 API 已联调。
 
@@ -138,7 +138,7 @@ OOP 按实际职责使用 Interface、Class、依赖注入及组合；React 使�
 
 ## 5. Database / 环境变量 / 安全
 
-当前 Supabase 项目 autojuben（vfyknsuhjgfkfkgzzpez），已应用原有八个 SQL 脚本，40 个 public 表启用 RLS（最近一次核验在 v0.6.2）。历史迁移不能重复执行；新数据库按审查后的 001–005、007、008、独立 006 顺序初始化。现有库先备份并核对 migration history；只应用尚未执行的迁移。006 仅提供剧本分镜关系结构。
+当前 Supabase 项目 autojuben（vfyknsuhjgfkfkgzzpez），原有 001–008 已执行，另已应用 009 Gemini 和 010 Ark；新增表启用 RLS 并撤销 anon/authenticated 直接访问。历史迁移不能重复执行；新数据库按审查后的 001–005、007、008、独立 006 顺序初始化。现有库先备份并核对 migration history；只应用尚未执行的迁移。006 仅提供剧本分镜关系结构。
 
 Vercel 使用 Supabase transaction pooler（6543），DATABASE_SSL_CA 配置官方根证书，严格验证 TLS。PostgreSQL 服务端访问具备较高权限，RLS 不能替代服务层租户授权和 SQL 过滤。用户会话经 Supabase Auth 验证后在 PG 保存哈希，HTTPS 使用 HttpOnly Secure Cookie。
 
@@ -182,6 +182,8 @@ Vercel Framework=Vite，Root=./，Output=apps/web/dist；Build Command=`npm run 
 | 初始 JS Bundle（未压缩） | 686.03 → 539.79 kB，约下降 21.3%；仍大于 500 kB 告警 |
 
 代码测试来源：[Commit 090aa6f](https://github.com/geebeesniper/AutoJuben/commit/090aa6f4162de941d518ad3ebf4c911936d74942)、[CI run](https://github.com/geebeesniper/AutoJuben/actions/runs/46553479153)、[代码部署](https://vercel.com/groundcmd/autojuben-saas/FLjfFpwB5cBni8xQ8T43kRgGA5UP)。最新已核验文档部署：[Vercel](https://vercel.com/groundcmd/autojuben-saas/GgSCbmcpj6kGRrTxDpnQRHkMmtWU)。详细证据见 [VALIDATION_RESULTS.md](quality/VALIDATION_RESULTS.md)。
+
+v0.6.7 本次实测：496 静态检查、63 旧接口映射、11 冻结哈希、59 API + 2 Web 测试、CI/Vercel 全部通过。详细证据见 [VALIDATION_RESULTS.md](quality/VALIDATION_RESULTS.md)。前文 v0.6.4 表为历史对比，不代表 v0.6.7 测试数量。
 
 ## 7. 未完成事项与 Production 验收
 
