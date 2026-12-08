@@ -25,10 +25,17 @@ test('Gemini rejects blocked or incomplete output',async()=>{
 test('Gemini authorizes before reservation, hides key and preserves original prompt',async()=>{
  const events:string[]=[];
  const repository:GeminiRepository={read:async()=>settings,save:async()=>{},reserve:async()=>{events.push('reserve');return {id:'1',settings};},finish:async()=>{events.push('finish');},usage:async()=>({requests:0,successes:0,failures:0,tokens:0})};
- const provider={generate:async(_s:GeminiSettings,key:string,prompt:string)=>{assert.equal(key,'plain');assert.equal(prompt,'my video');return {text:'optimized',model:'gemini-test',inputTokens:1,outputTokens:2,totalTokens:3,latencyMs:4};}};
+ const provider={listModels:async()=>[],generate:async(_s:GeminiSettings,key:string,prompt:string)=>{assert.equal(key,'plain');assert.equal(prompt,'my video');return {text:'optimized',model:'gemini-test',inputTokens:1,outputTokens:2,totalTokens:3,latencyMs:4};}};
  const authorize=async(ctx:{user:typeof user|null})=>{if(!ctx.user)throw Error('denied');return ctx.user.id;};
  const service=new GeminiService(repository,provider,authorize,authorize,v=>v,()=> 'plain');
  await assert.rejects(service.refine({user:null},'org','my video'));assert.deepEqual(events,[]);
  const view=await service.settings({user});assert.equal('keyCiphertext' in view,false);
  const r=await service.refine({user},'org','my video');assert.equal(r.text,'optimized');assert.deepEqual(events,['reserve','finish']);
+});
+
+test('Gemini discovery paginates and filters generateContent models',async()=>{
+ let calls=0;const provider=new GeminiProvider(async(url,opts)=>{calls++;assert.equal(new Headers(opts?.headers).get('x-goog-api-key'),'secret');assert.equal(opts?.redirect,'error');
+ if(calls===1)return Response.json({models:[{name:'models/gemini-text',supportedGenerationMethods:['generateContent']},{name:'models/gemini-embed',supportedGenerationMethods:['embedContent']}],nextPageToken:'next'});
+ assert.equal(new URL(String(url)).searchParams.get('pageToken'),'next');return Response.json({models:[{name:'models/gemini-second',supportedGenerationMethods:['generateContent']}]});});
+ assert.deepEqual((await provider.listModels('secret')).map(m=>m.id),['gemini-text','gemini-second']);assert.equal(calls,2);
 });

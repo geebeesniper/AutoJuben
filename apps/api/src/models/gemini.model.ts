@@ -9,7 +9,9 @@ export interface GeminiSettingsInput {
 export interface GeminiResult {
  text:string; model:string; inputTokens:number|null; outputTokens:number|null; totalTokens:number|null; latencyMs:number;
 }
+export type GeminiModel={id:string;displayName:string;inputTokenLimit:number|null;outputTokenLimit:number|null};
 export interface TextRefinementProvider {
+ listModels(key:string):Promise<GeminiModel[]>;
  generate(settings:GeminiSettings,key:string,prompt:string):Promise<GeminiResult>;
 }
 export interface GeminiRepository {

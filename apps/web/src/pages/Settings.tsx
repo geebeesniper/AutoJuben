@@ -6,13 +6,13 @@ import {useI18n} from '../i18n';
 import './settings-api.css';
 type Routes={pricingPath:string;settingsPath:string;submitPath:string;taskPath:string;videoLinkPath:string;authMode:'license_key'|'bearer'};
 const defaults:Routes={pricingPath:'/api/pricing',settingsPath:'/api/public-settings',submitPath:'/api/generate-video',taskPath:'/api/task/{task_id}',videoLinkPath:'/api/task/{task_id}/video-link',authMode:'license_key'};
-type Info={mock:boolean;pricing:string;settings:string;baseUrl:string;hasKey:boolean;connectionError:string|null;endpoints:Routes};
+type Info={videoProvider?:string;mock:boolean;pricing:string;settings:string;baseUrl:string;hasKey:boolean;connectionError:string|null;endpoints:Routes};
 export function SettingsPage({org,onNotify}:{org:Org;onNotify:(s:string,ok?:boolean)=>void}) {
   const {t}=useI18n();
   const [info,setInfo]=useState<Info|null>(null);const [loading,setLoading]=useState(false);const [key,setKey]=useState('');const [showKey,setShowKey]=useState(false);const [busy,setBusy]=useState(false);
   const [routes,setRoutes]=useState<Routes>(defaults);const [routeBusy,setRouteBusy]=useState(false);
   const canManage=['owner','admin'].includes(org.role);
-  async function load(){setLoading(true);try{const r=await gql<{providerInfo:Info}>(`query($org:ID!){providerInfo(orgId:$org){mock pricing settings baseUrl hasKey connectionError endpoints{pricingPath settingsPath submitPath taskPath videoLinkPath authMode}}}`,{org:org.id});setInfo(r.providerInfo);setRoutes(r.providerInfo.endpoints);}catch(e){onNotify(e instanceof Error?e.message:'无法读取接口状态');}finally{setLoading(false);}}
+  async function load(){setLoading(true);try{const r=await gql<{providerInfo:Info}>(`query($org:ID!){providerInfo(orgId:$org){videoProvider mock pricing settings baseUrl hasKey connectionError endpoints{pricingPath settingsPath submitPath taskPath videoLinkPath authMode}}}`,{org:org.id});setInfo(r.providerInfo);setRoutes(r.providerInfo.endpoints);}catch(e){onNotify(e instanceof Error?e.message:'无法读取接口状态');}finally{setLoading(false);}}
   useEffect(()=>{void load();},[org.id]);
   async function save(){setBusy(true);try{await gql(`mutation($org:ID!,$key:String!){saveProviderKey(orgId:$org,key:$key)}`,{org:org.id,key});setKey('');onNotify('API 卡密已加密保存',true);await load();}catch(e){onNotify(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}}
   async function saveRoutes(){

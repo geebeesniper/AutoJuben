@@ -20,7 +20,7 @@ export class GeminiService {
  async save(ctx:Context,input:GeminiSettingsInput){
   const actor=await this.authorizeAdmin(ctx);
   const model=input.model.trim(),systemPrompt=input.systemPrompt.trim();
-  assert(validGeminiModel(model),'请输入有效 Gemini 模型 ID（gemini-...）');
+  assert((!model&&!input.enabled)||validGeminiModel(model),'请输入有效 Gemini 模型 ID（gemini-...）');
   assert(systemPrompt.length>=10&&systemPrompt.length<=4000,'System Prompt 需 10–4000 字符');
   assert(Number.isFinite(input.temperature)&&input.temperature>=0&&input.temperature<=2,'Temperature 需 0–2');
   assert(Number.isInteger(input.maxOutputTokens)&&input.maxOutputTokens>=128&&input.maxOutputTokens<=4096,'Token 上限需 128–4096');
@@ -38,6 +38,7 @@ export class GeminiService {
   catch(e){await this.repository.finish(id,null,e instanceof AppError?e.code:'GEMINI_INTERNAL');throw e instanceof AppError?e:new AppError(502,'Gemini 请求失败','GEMINI_INTERNAL');}
   await this.repository.finish(id,result,null);return result;
  }
+ async models(ctx:Context){await this.authorizeAdmin(ctx);const s=await this.repository.read();assert(s.keyCiphertext,'请先保存 Gemini API Key',400);try{return await this.provider.listModels(this.decrypt(s.keyCiphertext));}catch(e){throw e instanceof AppError?e:new AppError(502,'Gemini 模型查询失败');}}
  async test(ctx:Context){
   const actor=await this.authorizeAdmin(ctx);
   return this.run(actor,'test','Refine this sample video brief: a red paper boat floating on a quiet pond at sunrise.');
