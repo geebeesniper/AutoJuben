@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.7 — official Ark video provider and Gemini model discovery
+
+- Independent Ark settings, read-only connection test, official Bearer content generation and task polling, immutable provider routing on each job. Add SQL 010. Preserve 151 routes and frozen worker. Require usage billing and configured tariff for live Ark jobs.
+- Gemini model discovery via paginated models.list with generateContent filtering. No actual generation until configured and explicitly enabled. No live credential acceptance yet.
+
 ## v0.6.6 — Gemini refinement
 
 - Independent Gemini provider, injected service/repository, encrypted database settings, UTC daily global/account call reservations and token usage. New additive SQL 009, default disabled.

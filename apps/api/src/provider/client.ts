@@ -149,6 +149,7 @@ async function loadAssets(job:StoredJob):Promise<ProviderAsset[]> {
 }
 async function arkKey(){const s=await arkRepository.read();if(!s.keyCiphertext)throw new AppError(503,'方舟 API Key 未配置');return decryptSecret(s.keyCiphertext);}
 export async function submitVideo(job:StoredJob):Promise<Submission> {
+  if(job.video_provider==='ark'&&config.mockProvider)throw new AppError(503,'方舟真实生成已暂停');
   if(config.mockProvider) return {taskId:`mock-${job.id}`,requiredCredits:0,billingStatus:'mock'};
   const assets=await loadAssets(job);
   // Private Supabase Storage remains private; create temporary per-object HTTPS URLs
@@ -177,12 +178,12 @@ function safeVideoUrl(url:unknown,baseUrl:string):string|null {
   try {const u=new URL(url,baseUrl);return ['http:','https:'].includes(u.protocol)?u.toString():null;}catch{return null;}
 }
 export async function pollVideo(job:StoredJob):Promise<PollResult> {
+  if(job.video_provider==='ark')return arkProvider.poll(job.provider_task_id??'',await arkKey());
   if(config.mockProvider) {
     const secs=Math.max(0,(Date.now()-(job.submitted_at?.getTime()??Date.now()))/1000);
     const progress=Math.min(100,Math.floor(secs/25*100));
     return {status:secs>=25?'success':'polling',progress,videoUrl:null,billingStatus:'mock',errorCode:null,errorMessage:secs>=25?'演示完成；未调用实际视频模型，也没有生成 MP4。':null};
   }
-  if(job.video_provider==='ark')return arkProvider.poll(job.provider_task_id??'',await arkKey());
   const endpoints=await getProviderApiRoutes(job.org_id);
   const key=await providerKey(job.org_id);
   const result=await providerFetch(taskRoute(endpoints.taskPath,job.provider_task_id??''),key,{},30_000,endpoints.authMode);

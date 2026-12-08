@@ -146,3 +146,7 @@ The existing `apps/api/src/services/admin.service.ts` and `repositories/admin.re
 - adminSaveGeminiSettings(input: GeminiSettingsInput!): secrets capability; blank key preserves existing; clearKey removes key; enable requires key/model.
 - adminTestGemini: mutation, secrets capability, actual generateContent sample call even when customer Refine disabled; saved configuration only, counts against daily quota.
 - refineVideoPrompt(orgId: ID!, prompt: String!): mutation, owner/admin/editor membership; 5–5000 characters, returns text/model/token counts/latency, no auto submission. Both calls use database-reserved UTC daily quotas, 25s upstream timeout and no retry. Existing frozen REST/JSON allowlist unchanged; no guest or API-key access yet.
+
+## v0.6.7 official Ark / Gemini discovery
+
+GraphQL adminArkSettings, adminSaveArkSettings, adminTestArk: secrets capability, encrypted server-only key, fixed China-region Ark HTTPS endpoint. Test GET /api/v3/contents/generations/tasks?page_num=1&page_size=1. POST content-generation task only through existing authorized worker; task ID and status normalized to existing contracts, provider choice persisted per job. adminGeminiModels lists generateContent-capable IDs from Gemini models.list; metadata is not generation authorization. Frozen REST/JSON contract unchanged.

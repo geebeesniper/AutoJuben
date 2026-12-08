@@ -63,3 +63,7 @@ Known remaining architecture work: Admin server, Launcher, Provider, broader dep
 ## v0.6.6 Gemini
 
 GeminiService uses GeminiRepository and TextRefinementProvider; PostgresGeminiRepository serializes quota reservation, persists encrypted config and usage metadata; GeminiProvider uses fixed Google HTTPS origin and header authentication. Dedicated GraphQL controller and schema; existing Admin API Integration mounts GeminiSettings for secrets-capable admins. Studio provides text-only refine and review. No customer prompt/response contents logged by Gemini usage table. Guest access and live-key acceptance pending.
+
+## v0.6.7 Ark integration
+
+ArkVideoProvider implements VideoGenerationProvider; existing client owns dispatch based on stored video_provider. ArkSettingsService and PostgresArkRepository own config, audit, connection-test timestamp and transaction-locked provider selection. Existing frozen worker unchanged. Gemini model list uses official paginated metadata endpoint; actual generateContent still must pass. Ark video URLs expire; durable archive is pending. Guest entry, private storage, cron and paid launch are not accepted.

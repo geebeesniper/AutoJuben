@@ -70,6 +70,7 @@ export const videoJobServiceMutations={
         assert(Number(count.total)<config.activeJobsLimit,`工作区同时最多允许 ${config.activeJobsLimit} 个活动任务`,429);
         const id=randomUUID();
         const billing=await platformSettings(db);
+        if(selected==='ark')assert(billing.usage_billing_enabled,'方舟真实生成需先启用积分计费并配置模型费率',409);
         let cost=0;
         if(billing.usage_billing_enabled){
           const tariff=(await db.query<{credits:number}>(`SELECT credits FROM video_tariffs

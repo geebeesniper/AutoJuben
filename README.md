@@ -1,6 +1,6 @@
 # AutoJuben / 金铲子 — GS-One AI Video Studio SaaS
 
-**源码版本：v0.6.6 | 发布状态：Preview 候选，尚未正式上线 | 最近已核验业务版本：v0.6.4（2026-11-30 Pacific Time）**
+**源码版本：v0.6.7 | 发布状态：Preview 候选，尚未正式上线 | 最近已核验业务版本：v0.6.4（2026-11-30 Pacific Time）**
 
 基于 TypeScript、React、GraphQL、REST、JSON Command、Vercel 与 Supabase PostgreSQL 的多租户 AI 视频创作及企业级管理平台。当前版本已连接真实数据库，并对项目、客服、会话、管理界面进行了原处重构。原 EXE 和 seedancecreat 的功能迁移仍在进行，不代表已完成原系统所有业务。
 
@@ -20,6 +20,10 @@ v0.6.5 仅添加与现有品牌一致的浏览器 Tab SVG favicon（`apps/web/pu
 以上访问地址为 2026-11-30 实际核验的 v0.6.4 Preview 快照，不是永久 Production 地址。新部署须重新核验并更新入口。旧 /preview/frontend、/preview/customer 跳转 /app；旧 /preview/backend、/preview/admin 跳转 /admin。两个入口共用受控服务器 API，管理员权限独立由服务器判定。禁止将数据库密码当作用户密码；真实 Customer/Admin 登录凭证尚未交付。不得在 README 存储任何密码或密钥。
 
 API 使用同一站点的 `POST /graphql`、`/api/v1/*`、`POST /api/json`。GraphQL 及 REST/JSON 已有契约，REST/JSON 是授权操作的子集，并非所有 GraphQL 字段均已开放。API 需相应会话或作用域授权；不能用页面 HTTP 200 证明所有 API 已联调。
+
+## v0.6.7 官方火山方舟 / Gemini 接入
+
+后台 API Integration 新增独立 Volcengine Ark 设置。保存中国区方舟 API Key 和 Seedance 2.0/2.5 模型 ID 或相应 Endpoint ID → Test Ark API（只 GET 任务列表，不创建视频）→ 勾选选择方舟 → Save。实际视频需关闭 MOCK、启用积分计费及模型费率、配置任务 Cron、验证模型权限与余额。提交使用官方 content[]，查询映射 queued/running/succeeded/failed/expired/cancelled，任务持久化 video_provider，历史 151 不受切换影响；方舟凭据变更被活动任务锁定。当前支持文本、参考图及图片+音频、4–15秒、480p/720p、9:16/16:9；视频编辑/延长及长期转存待完成，官方视频 URL 约24小时失效。Gemini 可先保存 Key，再 Load Gemini Models，选择 generateContent 模型，保存并真实 Test。无真实 Key，尚未验收实际外部调用。SQL 010 为新增迁移。
 
 ## Gemini API Integration（v0.6.6）
 
