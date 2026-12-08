@@ -11,6 +11,8 @@ import { projectRepository,insertOrganization,listMembers,dashboardSummary,listJ
   findUserByEmail,addMember,memberRole,updateMemberRole,
   findUserById,removeMember,storeProviderKey,storeProviderApiRoutes,hasInFlightVideoJobs } from '../repositories/core.repository.js';
 import { videoJobServiceMutations } from './video-job.service.js';
+import {arkRepository} from '../repositories/ark.repository.js';
+import {ARK_ORIGIN,ARK_TASKS} from '../provider/ark.js';
 import { ProjectService } from './project.service.js';
 const projectService = new ProjectService(projectRepository,requireMembership,{appendAudit});
 const manageRoles=['owner','admin'];
@@ -36,9 +38,12 @@ export const coreServiceQueries = {
     await requireMembership(ctx.user,orgId);const row=await findJob(orgId,id);return row?videoJobView(row):null;
   },
   providerInfo:async (_root:unknown,{orgId}:any,ctx:Context)=>{
-    await requireMembership(ctx.user,orgId);const info=await providerInfo(orgId);
+    await requireMembership(ctx.user,orgId);
+    const ark=await arkRepository.read();
+    if(ark.selected)return {mock:config.mockProvider,hasKey:Boolean(ark.keyCiphertext),baseUrl:ARK_ORIGIN,pricing:JSON.stringify({notice:'方舟价格以官方计费及平台积分配置为准；无实时价格接口'}),settings:JSON.stringify({models:[{id:ark.model,active:Boolean(ark.testedAt),resolutions:['480p','720p']}]}),connectionError:config.mockProvider?'MOCK_VIDEO_PROVIDER=true':!ark.testedAt?'方舟连接测试未通过':null,endpoints:{pricingPath:'',settingsPath:'',submitPath:ARK_TASKS,taskPath:ARK_TASKS+'/{task_id}',videoLinkPath:'',authMode:'bearer'},videoProvider:'ark'};
+    const info=await providerInfo(orgId);
     const global=await platformSettings();
-    return {...info,baseUrl:await getProviderBaseUrl(),hasKey:await hasProviderKey(orgId)||Boolean(global.provider_key_ciphertext||config.providerKey)};
+    return {...info,videoProvider:'151',baseUrl:await getProviderBaseUrl(),hasKey:await hasProviderKey(orgId)||Boolean(global.provider_key_ciphertext||config.providerKey)};
   },
   auditLogs:async (_root:unknown,{orgId,limit}:any,ctx:Context)=>{
     await requireMembership(ctx.user,orgId,manageRoles);

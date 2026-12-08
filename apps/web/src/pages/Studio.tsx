@@ -10,7 +10,7 @@ const mediaTypes:{kind:Kind;title:string;icon:React.ReactNode;accept:string;max:
   {kind:'video',title:'视频参考',icon:<Film size={17}/>,accept:'.mp4,.mov,.webm',max:3}
 ];
 const lines=(value:string)=>value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-type ProviderStatus={mock:boolean;hasKey:boolean;connectionError:string|null;baseUrl:string;pricing:string;settings:string};
+type ProviderStatus={videoProvider?:string;mock:boolean;hasKey:boolean;connectionError:string|null;baseUrl:string;pricing:string;settings:string};
 type ProviderModel={id:string;active:boolean;resolutions:string[]|null};
 function parseModelList(raw:string):ProviderModel[]|null{
  try{
@@ -39,7 +39,7 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
   async function refreshProvider(){
     setProviderLoading(true);
     try{
-      const r=await gql<{providerInfo:ProviderStatus}>(`query($orgId:ID!){providerInfo(orgId:$orgId){mock hasKey connectionError baseUrl pricing settings}}`,{orgId:org.id});
+      const r=await gql<{providerInfo:ProviderStatus}>(`query($orgId:ID!){providerInfo(orgId:$orgId){videoProvider mock hasKey connectionError baseUrl pricing settings}}`,{orgId:org.id});
       setProvider(r.providerInfo);setProviderFailure('');
     }catch(e){setProvider(null);setProviderFailure(e instanceof Error?e.message:'接口配置读取失败');}
     finally{setProviderLoading(false);}
@@ -54,6 +54,7 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
   const refineEpoch=useRef(0);const [projectId,setProjectId]=useState('');const [model,setModel]=useState('xinghe-2.0');
   const [ratio,setRatio]=useState('9:16');const [duration,setDuration]=useState(15);const [resolution,setResolution]=useState('720p');
   const modelOptions=knownModels?knownModels.filter(x=>x.active).map(x=>x.id):['xinghe-2.0','xinghe-fast'];
+  useEffect(()=>{if(knownModels?.length&&!knownModels.some(m=>m.active&&m.id===model)){const next=knownModels.find(m=>m.active);if(next){setModel(next.id);setResolution(next.resolutions?.[0]??'720p');}}},[knownModels,model]);
   const availableResolutions=knownModels?.find(x=>x.id===model)?.resolutions;
   const resolutionOptions=availableResolutions?.length?availableResolutions:model==='xinghe-fast'?['480p']:['480p','720p','1080p','4k'];
   const [mediaUrls,setMediaUrls]=useState<Record<Kind,string>>({image:'',audio:'',video:''});
@@ -77,6 +78,8 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
     if(current===1){
       if(imageCount>9||audioCount>3||videoCount>3||totalMedia>12)return '图片最多 9、音频最多 3、视频最多 3，总共不能超过 12。';
       if(!allowedUrls(mediaUrls.image)||!allowedUrls(mediaUrls.audio)||!allowedUrls(mediaUrls.video))return '参考素材 URL 必须是可公开访问的 HTTPS 链接。';
+      if(provider?.videoProvider==='ark'&&videoCount)return '当前方舟适配暂不支持视频编辑或延长，请移除视频参考。';
+      if(provider?.videoProvider==='ark'&&audioCount&&!imageCount)return '方舟音频参考需要同时提供参考图片。';
       if(uploading)return '文件还在上传，请在上传完成后继续。';
     }
     if(current===2){
@@ -203,7 +206,7 @@ export function Studio({org,projects,onCreated,onNotify}:{org:Org;projects:Proje
     </section>}
   </div><aside className="studio-aside"><div className="panel setting-card sticky"><div className="panel-heading"><div><h2><Clapperboard size={18}/> 生成设置</h2><p>配置模型、时长与输出格式</p></div></div>
     <label className="field"><span>所属项目</span><select value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">未分类任务</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-    <label className="field"><span>视频模型 · {knownModels?'上游开放列表':'151 推荐模型'}</span><select value={model} disabled={!modelOptions.length} onChange={e=>{const id=e.target.value;setModel(id);const available=knownModels?.find(m=>m.id===id)?.resolutions;setResolution(available?.[0]??(id==='xinghe-fast'?'480p':'720p'));}}>
+    <label className="field"><span>视频模型 · {provider?.videoProvider==='ark'?'方舟已配置模型':knownModels?'上游开放列表':'151 推荐模型'}</span><select value={model} disabled={!modelOptions.length} onChange={e=>{const id=e.target.value;setModel(id);const available=knownModels?.find(m=>m.id===id)?.resolutions;setResolution(available?.[0]??(id==='xinghe-fast'?'480p':'720p'));}}>
       {!modelOptions.includes(model)&&<option value={model}>{model} · 当前不可用</option>}
       {modelOptions.map(id=><option key={id} value={id}>{id}</option>)}
     </select></label>

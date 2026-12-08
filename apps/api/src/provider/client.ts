@@ -4,19 +4,21 @@ import { decryptSecret } from '../auth/security.js';
 import { platformSettings } from '../billing/common.js';
 import { AppError } from '../utils/errors.js';
 import { signedReadUrl } from '../serverless/storage.js';
+import {ArkVideoProvider} from './ark.js';
+import {arkRepository} from '../repositories/ark.repository.js';
+import {ProviderError,type VideoProviderId,type VideoSubmission,type VideoPollResult} from '../models/video-provider.model.js';
+export {ProviderError} from '../models/video-provider.model.js';
 export type ProviderAsset = {kind:'image'|'audio'|'video'; file_path:string;content_type:string;original_name:string};
 export type StoredJob = {
-  id:string;org_id:string;client_task_id:string;provider_task_id:string|null;
+  id:string;org_id:string;client_task_id:string;provider_task_id:string|null;video_provider?:VideoProviderId;
   prompt:string;model:string;duration:number;ratio:string;resolution:string;
   image_urls:string[];audio_urls:string[];video_urls:string[];
   image_asset_ids:string[];audio_asset_ids:string[];video_asset_ids:string[];
   submitted_at:Date|null;progress:number;
 };
-export type Submission = {taskId:string;requiredCredits:number|null;billingStatus:string|null};
-export type PollResult = {status:'pending'|'polling'|'success'|'failed'; progress:number;videoUrl:string|null;billingStatus:string|null;errorCode:string|null;errorMessage:string|null};
-export class ProviderError extends Error {
-  constructor(message:string,public status:number,public ambiguous=false){super(message);}
-}
+export type Submission=VideoSubmission;
+export type PollResult=VideoPollResult;
+const arkProvider=new ArkVideoProvider();
 /** Endpoint defaults match 151_9tu_api_integration.md v1.0. Routes are DATA, never code. */
 export type ProviderApiRoutes={
   pricingPath:string;settingsPath:string;submitPath:string;taskPath:string;videoLinkPath:string;
@@ -145,10 +147,9 @@ async function loadAssets(job:StoredJob):Promise<ProviderAsset[]> {
   if(found.length!==new Set(ids).size) throw new AppError(400,'某些本地素材不存在或不属于当前工作区');
   return ids.map(id=>found.find(a=>a.id===id)!);
 }
+async function arkKey(){const s=await arkRepository.read();if(!s.keyCiphertext)throw new AppError(503,'方舟 API Key 未配置');return decryptSecret(s.keyCiphertext);}
 export async function submitVideo(job:StoredJob):Promise<Submission> {
   if(config.mockProvider) return {taskId:`mock-${job.id}`,requiredCredits:0,billingStatus:'mock'};
-  const endpoints=await getProviderApiRoutes(job.org_id);
-  const key=await providerKey(job.org_id);
   const assets=await loadAssets(job);
   // Private Supabase Storage remains private; create temporary per-object HTTPS URLs
   // instead of reading files from Vercel's ephemeral filesystem or proxying large uploads.
@@ -161,8 +162,11 @@ export async function submitVideo(job:StoredJob):Promise<Submission> {
     else if(item.kind==='audio')urls.audio_urls.push(signed);
     else urls.video_urls.push(signed);
   }
-  const payload={client_task_id:job.client_task_id,model:job.model,duration:job.duration,ratio:job.ratio,
-    resolution:job.resolution,prompt:job.prompt,...urls};
+  const input={model:job.model,duration:job.duration,ratio:job.ratio,resolution:job.resolution,prompt:job.prompt,...urls};
+  if(job.video_provider==='ark')return arkProvider.submit(input,await arkKey());
+  const endpoints=await getProviderApiRoutes(job.org_id);
+  const key=await providerKey(job.org_id);
+  const payload={client_task_id:job.client_task_id,...input};
   const init:RequestInit={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
   const result=await providerFetch(endpoints.submitPath,key,init,90_000,endpoints.authMode);
   if(result?.status!=='success'||typeof result.task_id!=='string') throw new ProviderError('服务端未返回有效 task_id',200,true);
@@ -178,6 +182,7 @@ export async function pollVideo(job:StoredJob):Promise<PollResult> {
     const progress=Math.min(100,Math.floor(secs/25*100));
     return {status:secs>=25?'success':'polling',progress,videoUrl:null,billingStatus:'mock',errorCode:null,errorMessage:secs>=25?'演示完成；未调用实际视频模型，也没有生成 MP4。':null};
   }
+  if(job.video_provider==='ark')return arkProvider.poll(job.provider_task_id??'',await arkKey());
   const endpoints=await getProviderApiRoutes(job.org_id);
   const key=await providerKey(job.org_id);
   const result=await providerFetch(taskRoute(endpoints.taskPath,job.provider_task_id??''),key,{},30_000,endpoints.authMode);

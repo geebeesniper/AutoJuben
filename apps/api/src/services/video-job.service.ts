@@ -8,6 +8,8 @@ import { canReserveCredits } from '../billing/rules.js';
 import { assert } from '../utils/errors.js';
 import type { Context } from '../models/context.js';
 import { videoJobView } from '../models/view-models.js';
+import {arkRepository} from '../repositories/ark.repository.js';
+import {validateArkInput} from '../provider/ark.js';
 import { appendAudit,findJob } from '../repositories/core.repository.js';
 const manageRoles=['owner','admin'];
 const editRoles=['owner','admin','editor'];
@@ -49,6 +51,13 @@ export const videoJobServiceMutations={
         await db.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[orgId]);
         const existing=await db.query<{id:string}>('SELECT id FROM video_jobs WHERE org_id=$1 AND client_task_id=$2',[orgId,clientTaskId]);
         if(existing.rows[0])return existing.rows[0].id;
+        const ark=await arkRepository.locked(db);
+        const selected=ark.selected?'ark':'151';
+        if(selected==='ark'){
+          assert(!config.mockProvider,'方舟真实生成尚未开放，请先关闭服务器 MOCK 模式',503);
+          assert(ark.keyCiphertext&&ark.testedAt&&valid.model===ark.model,'所选方舟模型或认证配置不可用',409);
+          validateArkInput({model:valid.model,prompt:valid.prompt,duration:valid.duration,ratio:valid.ratio,resolution:valid.resolution,image_urls:[...valid.imageUrls,...valid.imageAssetIds],audio_urls:[...valid.audioUrls,...valid.audioAssetIds],video_urls:[...valid.videoUrls,...valid.videoAssetIds]});
+        }else assert(!/^(doubao-seedance-|ep-)/.test(valid.model),'方舟模型必须先由管理员选择方舟供应商',409);
         if(valid.projectId){const p=await db.query('SELECT 1 FROM projects WHERE id=$1 AND org_id=$2',[valid.projectId,orgId]);assert(p.rows[0],'项目不属于此工作区',403);}
         const groups:[string[],'image'|'audio'|'video'][]=[
           [valid.imageAssetIds,'image'],[valid.audioAssetIds,'audio'],[valid.videoAssetIds,'video']
@@ -72,10 +81,10 @@ export const videoJobServiceMutations={
           assert(canReserveCredits(Number(wallet.balance),cost),'积分余额不足，请先购买积分',402);
         }
         await db.query(`INSERT INTO video_jobs(id,org_id,project_id,created_by,client_task_id,model,duration,ratio,resolution,prompt,
-          image_urls,audio_urls,video_urls,image_asset_ids,audio_asset_ids,video_asset_ids,provider_is_mock,platform_credit_cost,platform_credit_state)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+          image_urls,audio_urls,video_urls,image_asset_ids,audio_asset_ids,video_asset_ids,provider_is_mock,platform_credit_cost,platform_credit_state,video_provider)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
         [id,orgId,valid.projectId||null,u.id,clientTaskId,valid.model,valid.duration,valid.ratio,valid.resolution,valid.prompt,
-          JSON.stringify(valid.imageUrls),JSON.stringify(valid.audioUrls),JSON.stringify(valid.videoUrls),JSON.stringify(valid.imageAssetIds),JSON.stringify(valid.audioAssetIds),JSON.stringify(valid.videoAssetIds),config.mockProvider,cost,cost>0?'reserved':'none']);
+          JSON.stringify(valid.imageUrls),JSON.stringify(valid.audioUrls),JSON.stringify(valid.videoUrls),JSON.stringify(valid.imageAssetIds),JSON.stringify(valid.audioAssetIds),JSON.stringify(valid.videoAssetIds),config.mockProvider,cost,cost>0?'reserved':'none',selected]);
         if(cost>0)await postCredit(db,orgId,-cost,'job_debit',id);
         return id;
       });
